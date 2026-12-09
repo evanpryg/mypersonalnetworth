@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#090F12">
+  <meta name="theme-color" content="#0A0A0A">
   <!-- Dark UA canvas from the first frame, so no white shows before the
        stylesheet applies or at the edges of an overscroll. -->
   <meta name="color-scheme" content="dark">
@@ -17,12 +17,12 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Fonts and libraries are bundled by build.js into vendor/ (no CDN). -->
+  <link rel="stylesheet" href="./vendor/fonts/bricolage.css">
+  <link rel="stylesheet" href="./vendor/fonts/jakarta.css">
+  <script src="./vendor/apexcharts.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./vendor/supabase.js"></script>
   <style>
 /* ============================================================
    MONEYMATE — Mobile-First Fintech Dark UI
@@ -61,65 +61,65 @@ html, body {
      DARK EDITORIAL FINANCE — Design Tokens
      Inspired by Wealthsimple, Linear, Revolut, and Stripe.
      Palette:
-       Background: #090F12
-       Surface: #111A1F
-       Secondary Surface: #172329
-       Elevated Surface: #1C2A30
-       Primary Text: #F2F5F3
-       Secondary Text: #93A19B
-       Muted Text: #687771
-       Accent: #00B88A
-       Income: #22B887
-       Expense: #E77979
+       Background: #0A0A0A
+       Surface: #151515
+       Secondary Surface: #1E1E1E
+       Elevated Surface: #262626
+       Primary Text: #F7F7F2
+       Secondary Text: #B4B4B4
+       Muted Text: #8A8A8A
+       Accent: #C6F24E
+       Income: #C6F24E
+       Expense: #FF6B6B
        Warning: #E8B45D
-       Border: #26343A
+       Border: #2A2A2A
      ============================================================ */
 
   /* Surfaces */
-  --bg: #090F12;
-  --bg-2: #111A1F;
-  --bg-card: #111A1F;
-  --bg-secondary: #172329;
-  --bg-elevated: #1C2A30;
-  --surface: #111A1F;
-  --surface-2: #172329;
-  --surface-elevated: #1C2A30;
-  --surface-card: #111A1F;
+  --bg: #0A0A0A;
+  --bg-2: #151515;
+  --bg-card: #151515;
+  --bg-secondary: #1E1E1E;
+  --bg-elevated: #262626;
+  --surface: #151515;
+  --surface-2: #1E1E1E;
+  --surface-elevated: #262626;
+  --surface-card: #151515;
 
-  --glass-bg: rgba(9, 15, 18, 0.94);
+  --glass-bg: rgba(10,10,10, 0.94);
   --glass-card: rgba(17, 26, 31, 0.96);
-  --glass-border: #26343A;
+  --glass-border: #2A2A2A;
 
   /* Typography Colors */
-  --text: #F2F5F3;
-  --text-primary: #F2F5F3;
-  --text-2: #93A19B;
-  --text-secondary: #93A19B;
-  --text-muted: #7E8D87; /* 5:1 on --bg-card (was 4:1, failed WCAG AA) */
-  --border: #26343A;
+  --text: #F7F7F2;
+  --text-primary: #F7F7F2;
+  --text-2: #B4B4B4;
+  --text-secondary: #B4B4B4;
+  --text-muted: #A3A3A3; /* 5:1 on --bg-card (was 4:1, failed WCAG AA) */
+  --border: #2A2A2A;
   --hairline: rgba(38, 52, 58, 0.6);
 
   /* Brand / Accent */
-  --accent: #00B88A;
-  --accent-strong: #009E76;
-  --accent-rgb: 0, 184, 138;
-  --accent2: #00B88A;
-  --on-accent: #090F12;
+  --accent: #C6F24E;
+  --accent-strong: #A9D63A;
+  --accent-rgb: 198, 242, 78;
+  --accent2: #C6F24E;
+  --on-accent: #0A0A0A;
 
-  --cta: #00B88A;
-  --cta-rgb: 0, 184, 138;
-  --on-cta: #090F12;
+  --cta: #C6F24E;
+  --cta-rgb: 198, 242, 78;
+  --on-cta: #0A0A0A;
 
   /* Semantic */
-  --income: #22B887;
-  --income-rgb: 34, 184, 135;
-  --success: #22B887;
-  --success-rgb: 34, 184, 135;
+  --income: #C6F24E;
+  --income-rgb: 198, 242, 78;
+  --success: #C6F24E;
+  --success-rgb: 198, 242, 78;
 
-  --expense: #E77979;
-  --expense-rgb: 231, 121, 121;
-  --error: #E77979;
-  --error-rgb: 231, 121, 121;
+  --expense: #FF6B6B;
+  --expense-rgb: 255, 107, 107;
+  --error: #FF6B6B;
+  --error-rgb: 255, 107, 107;
 
   --warning: #E8B45D;
   --warning-rgb: 232, 180, 93;
@@ -134,10 +134,10 @@ html, body {
   --radius-btn: 8px;
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
-  --accent-gradient: linear-gradient(90deg, #00B88A, #009E76);
-  --btn-gradient: linear-gradient(180deg, #00B88A, #009E76);
-  --cta-gradient: linear-gradient(180deg, #00B88A, #009E76);
-  --focus-ring: 0 0 0 2px rgba(0, 184, 138, 0.4);
+  --accent-gradient: linear-gradient(90deg, #C6F24E, #A9D63A);
+  --btn-gradient: linear-gradient(180deg, #C6F24E, #A9D63A);
+  --cta-gradient: linear-gradient(180deg, #C6F24E, #A9D63A);
+  --focus-ring: 0 0 0 2px rgba(198,242,78, 0.4);
 
   --font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
@@ -212,7 +212,7 @@ body {
 /* The root gets the dark colour too: any area the browser hasn't painted
    yet during a fast scroll shows this instead of default white. */
 html {
-  background-color: #0B1220;
+  background-color: #0A0A0A;
   background-color: var(--bg);
   /* Hitting the end of a scroll made Android Chrome stretch/bounce the page
      and paint the exposed edge in its default white canvas. The app has its
@@ -229,7 +229,7 @@ body { overscroll-behavior-y: none; }
    that layer's un-rastered tiles as white patches. */
 html {
   background:
-    #0B1220;
+    #0A0A0A;
 }
 
 ::selection {
@@ -7506,8 +7506,8 @@ body {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #26343A; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #35474f; }
+::-webkit-scrollbar-thumb { background: #2A2A2A; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3D3D3D; }
 
 /* Desktop Sidebar */
 .ed-desktop-sidebar {
@@ -7552,7 +7552,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--accent);
-  background: rgba(0, 184, 138, 0.12);
+  background: rgba(198,242,78, 0.12);
   padding: 2px 6px;
   border-radius: 4px;
   margin-left: 6px;
@@ -7570,7 +7570,7 @@ body {
   justify-content: center;
   gap: 8px;
   background: var(--accent);
-  color: #090F12;
+  color: #0A0A0A;
   border: none;
   border-radius: var(--radius-btn);
   padding: 11px 16px;
@@ -7716,7 +7716,7 @@ body {
 .ed-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(9, 15, 18, 0.75);
+  background: rgba(10,10,10, 0.75);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 200;
@@ -7816,7 +7816,7 @@ body {
 
 /* Header Adjustments */
 .workspace-header {
-  background: rgba(9, 15, 18, 0.94) !important;
+  background: rgba(10,10,10, 0.94) !important;
   border-bottom: 1px solid var(--border) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -7855,12 +7855,12 @@ body {
 
 .ws-action-icon-btn:hover {
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 /* Mobile Bottom Tabs */
 .bottom-tabs {
-  background: rgba(9, 15, 18, 0.95) !important;
+  background: rgba(10,10,10, 0.95) !important;
   border-top: 1px solid var(--border) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -7884,7 +7884,7 @@ body {
   height: 40px;
   border-radius: 50%;
   background: var(--accent);
-  color: #090F12;
+  color: #0A0A0A;
   display: grid;
   place-items: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -7900,7 +7900,7 @@ body {
 .tab-add-icon {
   width: 20px;
   height: 20px;
-  color: #090F12;
+  color: #0A0A0A;
   stroke-width: 2.2;
 }
 
@@ -8083,7 +8083,7 @@ body {
 .ed-header-btn:hover {
   background: var(--surface-2);
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-avatar-btn {
@@ -8164,7 +8164,7 @@ body {
 
 .ed-quick-btn:hover {
   background: var(--surface-3);
-  border-color: #3b4e57;
+  border-color: #474747;
   transform: translateY(-1px);
 }
 
@@ -8202,7 +8202,7 @@ body {
 
 .ed-sparkline-wrap:hover,
 .ed-sparkline-box:hover {
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-sparkline-head {
@@ -8368,7 +8368,7 @@ body {
 
 .hm-chip:hover {
   background: var(--surface-2) !important;
-  border-color: #3b4e57 !important;
+  border-color: #474747 !important;
 }
 
 .hm-chip-ic {
@@ -8415,7 +8415,7 @@ body {
 
 .ed-budget-card:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-bcard-head {
@@ -8449,10 +8449,10 @@ body {
   color: var(--text-secondary);
 }
 
-.ed-bcard-badge.is-ok { color: var(--income); background: rgba(34, 184, 135, 0.12); }
+.ed-bcard-badge.is-ok { color: var(--income); background: rgba(198,242,78, 0.12); }
 .ed-bcard-badge.is-warn { color: var(--warning); background: rgba(232, 180, 93, 0.14); }
-.ed-bcard-badge.is-over { color: var(--expense); background: rgba(231, 121, 121, 0.14); }
-.ed-bcard-badge.is-goal { color: var(--accent); background: rgba(0, 184, 138, 0.14); }
+.ed-bcard-badge.is-over { color: var(--expense); background: rgba(255,107,107, 0.14); }
+.ed-bcard-badge.is-goal { color: var(--accent); background: rgba(198,242,78, 0.14); }
 
 .ed-bcard-bar {
   width: 100%;
@@ -8655,7 +8655,7 @@ body {
 
 .ed-acc-card:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-acc-card-main {
@@ -8735,7 +8735,7 @@ body {
 .ed-btn-sm:hover {
   background: var(--surface-elevated);
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 /* ============================================================
@@ -8956,7 +8956,7 @@ body {
 
 .ed-tx-row:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-tx-left {
@@ -9018,8 +9018,8 @@ body {
   color: var(--text-muted);
 }
 
-.ed-tx-tag.is-income { color: var(--income); background: rgba(34, 184, 135, 0.1); }
-.ed-tx-tag.is-expense { color: var(--expense); background: rgba(231, 121, 121, 0.1); }
+.ed-tx-tag.is-income { color: var(--income); background: rgba(198,242,78, 0.1); }
+.ed-tx-tag.is-expense { color: var(--expense); background: rgba(255,107,107, 0.1); }
 .ed-tx-tag.is-transfer { color: var(--info); background: rgba(78, 168, 222, 0.1); }
 
 /* Settings Header & Profile */
@@ -9060,7 +9060,7 @@ body {
 /* Button & Form refinements */
 .btn-primary {
   background: var(--accent) !important;
-  color: #090F12 !important;
+  color: #0A0A0A !important;
   font-weight: 600 !important;
   border-radius: var(--radius-btn) !important;
   border: none !important;
@@ -9080,7 +9080,7 @@ body {
 
 .btn-ghost:hover {
   background: var(--surface-2) !important;
-  border-color: #3b4e57 !important;
+  border-color: #474747 !important;
 }
 
 .form-input, .auth-input {
@@ -9092,7 +9092,7 @@ body {
 
 .form-input:focus, .auth-input:focus {
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 2px rgba(0, 184, 138, 0.25) !important;
+  box-shadow: 0 0 0 2px rgba(198,242,78, 0.25) !important;
 }
 
 
@@ -9346,7 +9346,7 @@ body {
   overflow: hidden;
   padding: 16px 16px 14px;
   border-radius: 20px;
-  background: linear-gradient(165deg, #123329 0%, #0F1D21 58%, #111A1F 100%);
+  background: linear-gradient(165deg, #222A10 0%, #121212 58%, #151515 100%);
   border: 1px solid rgba(var(--accent-rgb), 0.24);
 }
 .hx-hero-glow {
@@ -9842,7 +9842,7 @@ button.ah-mrow:active { background: var(--surface-2); }
 }
 .ah-field input:focus { border-color: var(--accent); }
 .ah-primary {
-  min-height: 44px; border-radius: 12px; background: var(--accent); color: #07110D;
+  min-height: 44px; border-radius: 12px; background: var(--accent); color: #0E1206;
   font-size: 14px; font-weight: 650; transition: opacity var(--dur-fast), transform var(--dur-fast);
 }
 .ah-primary:active { opacity: 0.88; transform: scale(0.99); }
@@ -10072,23 +10072,9 @@ body:has(#mmHistoryPage.active-page) #mmFabContainer { display: none; }
    card for the next move, allocation and holdings as plain
    hairline lists. Namespace .iq-*; reuses .hx / .hq. Keep LAST.
    ============================================================ */
-.iq-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.iq-goal-chip {
-  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 58%;
-  font-size: 12px; font-weight: 600; color: var(--text-secondary);
-}
-.iq-goal-chip svg { width: 13px; height: 13px; flex: none; color: var(--accent); }
-.iq-goal-chip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .iq .iv-pl-amount { font-size: 13px; font-weight: 650; }
 .iq .iv-pl-amount.positive { color: var(--income); }
 .iq .iv-pl-amount.negative { color: var(--expense); }
-
-.iq-goal { margin-top: 16px; }
-.iq-goal-meta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-secondary); }
-.iq-goal-meta strong { font-size: 14px; font-weight: 700; color: var(--text); }
-.iq-goal-bar { height: 6px; margin: 8px 0 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-.iq-goal-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.7s var(--ease-out); }
-.iq-goal-note { font-size: 12px; line-height: 1.5; color: var(--text-muted); text-wrap: pretty; }
 
 .iq-stats { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .iq-stats .hx-flow-item dd:nth-of-type(1) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -10384,7 +10370,7 @@ body:has(#mmHistoryPage.active-page) #mmFabContainer { display: none; }
   border: 1px solid rgba(var(--accent-rgb), 0.38);
   background: var(--surface-2);
   color: var(--accent);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(9, 15, 18, 0.55);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(10,10,10, 0.55);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast), opacity var(--dur-fast);
@@ -10461,77 +10447,11 @@ body:has(#authGate:not(.hidden)) .ai-fab { display: none; }
 }
 
 /* ============================================================
-   INVESTMENT WORKSPACE THEME - "GOLD LEDGER"  (ui-ux-pro-max:
-   Fintech palette "gold trust" on deep navy)
-   Money Management stays emerald on teal-black; the Investment
-   Tracker switches the whole app to warm gold on cool navy, so
-   the two workspaces never look alike. Only tokens change -
-   every component already reads var(--accent) / var(--bg) etc.
-   body.ws-invest is toggled by switchWorkspace() (Script.html).
+   INVESTMENT WORKSPACE THEME
+   Was "Gold Ledger" (gold on navy). Both workspaces now share the
+   Fresh system in Style_Fresh.html (near-black, acid lime, sticker
+   controls); body.ws-invest only marks which ledger is open.
    ============================================================ */
-body.ws-invest {
-  --bg: #0B0E16;
-  --bg-2: #131826;
-  --bg-card: #131826;
-  --bg-secondary: #1A2030;
-  --bg-elevated: #212838;
-  --surface: #131826;
-  --surface-2: #1A2030;
-  --surface-elevated: #212838;
-  --surface-card: #131826;
-  --glass-bg: rgba(11, 14, 22, 0.94);
-  --glass-card: rgba(19, 24, 38, 0.96);
-  --glass-border: #283045;
-
-  --text: #F3F1EA;
-  --text-primary: #F3F1EA;
-  --text-2: #9DA5B6;
-  --text-secondary: #9DA5B6;
-  --text-muted: #8790A3;          /* 5.2:1 on --bg-card */
-  --border: #283045;
-  --hairline: rgba(40, 48, 69, 0.62);
-
-  --accent: #E8B44C;
-  --accent-strong: #D19E36;
-  --accent-rgb: 232, 180, 76;
-  --accent2: #E8B44C;
-  --on-accent: #17120A;
-  --cta: #E8B44C;
-  --cta-rgb: 232, 180, 76;
-  --on-cta: #17120A;
-
-  /* Gold is the accent here, so "warning" moves to orange. */
-  --warning: #F0894F;
-  --warning-rgb: 240, 137, 79;
-
-  --accent-gradient: linear-gradient(90deg, #E8B44C, #D19E36);
-  --btn-gradient: linear-gradient(180deg, #E8B44C, #D19E36);
-  --cta-gradient: linear-gradient(180deg, #E8B44C, #D19E36);
-  --focus-ring: 0 0 0 2px rgba(232, 180, 76, 0.45);
-
-  background: var(--bg);
-  color: var(--text);
-}
-body.ws-invest,
-body.ws-invest .app-shell,
-body.ws-invest .main-content { background-color: var(--bg); }
-body.ws-invest .workspace-header { background: rgba(11, 14, 22, 0.94) !important; }
-body.ws-invest .bottom-tabs { background: rgba(11, 14, 22, 0.95) !important; }
-body.ws-invest .ed-drawer-backdrop { background: rgba(11, 14, 22, 0.75); }
-body.ws-invest ::-webkit-scrollbar-thumb { background: #283045; }
-body.ws-invest .ai-fab { box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(11, 14, 22, 0.55); }
-/* The workspace name carries a small gold mark so the header says which
-   ledger is open even before the page content is read. */
-body.ws-invest #workspaceTitle::before {
-  content: "";
-  display: inline-block;
-  width: 8px; height: 8px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: var(--accent);
-  transform: rotate(45deg) translateY(-2px);
-}
-body.ws-invest .ws-dot.active { background: var(--accent); }
 
 /* ============================================================
    INVESTMENT - MONTHLY GROWTH CHART  (.ivg-*)
@@ -10777,6 +10697,955 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 </style>
 
 
+  <style>
+/* ============================================================
+   MONEYMATE "FRESH" LAYER (v5)
+   Loaded after Style.html. Gen Z direction:
+   - true near-black ground, one acid-lime accent, coral for money out
+   - Bricolage Grotesque for display (titles, amounts), Plus Jakarta Sans
+     for text (the typeface drawn for Jakarta's city identity)
+   - chunky radii, "sticker" controls: ink outline + hard offset shadow
+   - Moni the mascot on Home; its banner takes a colour from the mood
+   Both workspaces (Money and Investment) use this one system.
+   ============================================================ */
+:root {
+  --bg: #0A0A0A;
+  --bg-2: #151515; --bg-card: #151515; --bg-secondary: #1E1E1E; --bg-elevated: #262626;
+  --surface: #151515; --surface-2: #1E1E1E; --surface-elevated: #262626; --surface-card: #151515;
+  --glass-bg: #0A0A0A; --glass-card: #151515; --glass-border: #262626;
+  --text: #F7F7F2; --text-primary: #F7F7F2;
+  --text-2: #B4B4B4; --text-secondary: #B4B4B4; --text-muted: #949494;
+  --border: #242424; --hairline: #1C1C1C;
+  --accent: #C6F24E; --accent-strong: #A9D63A; --accent2: #C6F24E; --on-accent: #0A0A0A;
+  --cta: #C6F24E; --on-cta: #0A0A0A;
+  --income: #C6F24E; --success: #C6F24E;
+  --expense: #FF6B6B; --error: #FF6B6B;
+  --warning: #FFB547; --warning-rgb: 255, 181, 71;
+  --info: #7CC8FF; --info-rgb: 124, 200, 255;
+  --pink: #FF8FB1; --pink-rgb: 255, 143, 177;
+  --ink: #0A0A0A;
+  --accent-gradient: #C6F24E; --btn-gradient: #C6F24E; --cta-gradient: #C6F24E;
+  --focus-ring: 0 0 0 2px rgba(198, 242, 78, 0.5);
+  --radius: 16px; --radius-lg: 24px; --radius-sm: 12px; --radius-btn: 999px;
+  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --sticker: 3px 3px 0 #0A0A0A;
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html { background: var(--bg); }
+body { font-family: var(--font-family); font-feature-settings: normal; letter-spacing: -0.005em; }
+button, input, select, textarea { font-family: inherit; }
+
+/* Display type: titles and the figures people look for. */
+h1, h2, h3, .page-title, .ah-title, .hx-title, .hq-amount, .ws-title-text h1,
+.hx-today-value, .moni-title, .ed-brand-title {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+.hq-amount, .hx-today-value, .hx-flow dd, .hq-row-amt, [class*="amount"] { font-variant-numeric: tabular-nums; }
+
+/* ---------- Header: solid ground, product named ---------- */
+body .workspace-header {
+  background: var(--bg) !important;
+  border-bottom: 1px solid transparent !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body .workspace-header h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+
+/* ---------- Bottom tabs: plain bar, sticker "Catat" ---------- */
+body .bottom-tabs {
+  background: var(--bg) !important;
+  border-top: 1px solid var(--border) !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body .tab-item { color: var(--text-muted); }
+body .tab-item small { font-weight: 600; }
+body .tab-item.active { color: var(--text) !important; }
+body .tab-item.active svg, body .tab-item.active i { color: var(--accent) !important; }
+body .tab-item.active small::after {
+  content: ''; display: block; width: 4px; height: 4px; margin: 2px auto 0;
+  border-radius: 50%; background: var(--accent);
+}
+body .tab-add-bubble {
+  width: 48px; height: 48px;
+  border-radius: 16px;
+  background: var(--accent); color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 4px 0 0 #000;
+  transform: rotate(-4deg);
+  transition: transform 0.25s var(--ease-pop);
+}
+body .tab-item-add:active .tab-add-bubble,
+body .tab-add-bubble:active { transform: rotate(0) scale(0.92); }
+body .tab-item-add { top: -10px; }
+body .tab-item-add small { color: var(--text); }
+
+/* ---------- Moni banner ---------- */
+.moni-banner {
+  --field: #FF8FB1;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 112px;
+  align-items: end;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 16px 12px 16px 18px;
+  border-radius: 28px;
+  background-color: var(--field);
+  /* Doodles of the trade: coins, sparkles, a squiggle — in ink at low alpha. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140' fill='none' stroke='%230A0A0A' stroke-opacity='0.11' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='26' r='11'/%3E%3Cpath d='M24 20v12M20.5 23h5.5a2.5 2.5 0 0 1 0 5h-5'/%3E%3Cpath d='M104 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z'/%3E%3Cpath d='M30 104c6-8 12 8 18 0s12 8 18 0'/%3E%3Cpath d='M112 98l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z'/%3E%3Ccircle cx='76' cy='64' r='3'/%3E%3Crect x='8' y='64' width='16' height='11' rx='3'/%3E%3C/svg%3E");
+  background-size: 140px 140px;
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 5px 0 0 #000, 4px 5px 0 2.5px rgba(255,255,255,0.08);
+  isolation: isolate;
+}
+.moni-banner.is-happy  { --field: #FF8FB1; }
+.moni-banner.is-chill  { --field: #FF8FB1; }
+.moni-banner.is-party  { --field: #FFD43B; }
+.moni-banner.is-worried{ --field: #FFB547; }
+.moni-banner.is-broke  { --field: #FF6B6B; }
+.moni-banner.is-sleepy { --field: #7CC8FF; }
+
+.moni-banner-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; padding-bottom: 2px; }
+.moni-streak {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 26px; padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--ink); color: #fff;
+  font-size: 12px; font-weight: 700;
+  margin-bottom: 4px;
+}
+.moni-streak svg { color: #FFB547; }
+.moni-streak.is-off { padding-left: 10px; background: rgba(10,10,10,0.14); color: var(--ink); }
+.moni-title {
+  margin: 0;
+  font-size: 22px; line-height: 1.08; font-weight: 800; letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.moni-sub { margin: 2px 0 0; font-size: 14px; line-height: 1.4; font-weight: 600; color: rgba(10,10,10,0.78); text-wrap: pretty; }
+.moni-cta {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; margin-top: 10px; padding: 0 16px 0 12px;
+  border-radius: 999px; border: 2px solid var(--ink);
+  background: var(--ink); color: var(--accent);
+  font-size: 14px; font-weight: 700;
+  box-shadow: 2px 3px 0 0 rgba(10,10,10,0.35);
+  transition: transform 0.2s var(--ease-pop);
+}
+.moni-cta:active { transform: translateY(2px) scale(0.97); box-shadow: none; }
+
+.moni-stage {
+  position: relative;
+  align-self: end;
+  width: 112px; height: 112px;
+  margin: -54px 0 -8px;
+  padding: 0; border: 0; background: none; color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.moni-stage .moni { width: 100%; height: 100%; overflow: visible; }
+.moni-bubble {
+  position: absolute; right: 6px; bottom: calc(100% - 4px); z-index: 2;
+  width: max-content; max-width: min(200px, calc(100vw - 64px));
+  padding: 8px 12px;
+  border-radius: 16px 16px 4px 16px;
+  white-space: normal;
+  background: #fff; color: var(--ink);
+  border: 2px solid var(--ink);
+  font-size: 13px; font-weight: 700; line-height: 1.3; text-align: left;
+  box-shadow: 2px 3px 0 0 var(--ink);
+  opacity: 0; transform: translateY(6px) scale(0.9); transform-origin: 100% 100%;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.25s var(--ease-pop);
+}
+.moni-bubble.show { opacity: 1; transform: none; }
+.moni-bubble:empty { display: none; }
+
+/* Moni moves: a slow bob, a blink, a wiggle when poked. */
+.moni .moni-shadow { fill: rgba(0,0,0,0.28); transform-origin: 60px 114px; animation: moniShadow 2.8s ease-in-out infinite; }
+.moni .moni-bob { transform-origin: 60px 106px; animation: moniBob 2.8s ease-in-out infinite; }
+.moni .moni-eyes { transform-origin: 60px 61px; animation: moniBlink 4.6s infinite; }
+.moni .moni-sprout { transform-origin: 62px 24px; animation: moniSprout 2.8s ease-in-out infinite; }
+.moni-party .moni-bob { animation: moniHop 0.9s var(--ease-pop) infinite; }
+.moni-sleepy .moni-bob { animation-duration: 4.2s; }
+.moni-worried .moni-fx { animation: moniDrip 1.8s ease-in infinite; }
+.moni.poke .moni-bob { animation: moniWiggle 0.6s var(--ease-pop) 1; }
+@keyframes moniBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes moniShadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.86); } }
+@keyframes moniBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes moniSprout { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes moniHop { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-9px) scale(0.97, 1.03); } 60% { transform: translateY(0) scale(1.04, 0.96); } }
+@keyframes moniDrip { 0% { transform: translateY(-2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+@keyframes moniWiggle { 0% { transform: rotate(0); } 25% { transform: rotate(-9deg) scale(1.06); } 50% { transform: rotate(7deg); } 75% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .moni .moni-bob, .moni .moni-eyes, .moni .moni-sprout, .moni .moni-shadow, .moni .moni-fx { animation: none !important; }
+}
+
+/* ---------- Home: hero figure + actions ---------- */
+body .hq-label { font-size: 14px; font-weight: 600; }
+body .hq-amount {
+  font-size: clamp(36px, 11vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 6px 0 10px;
+}
+body .hq .mm-change-badge { font-weight: 700; }
+
+body .hq-actions {
+  gap: 10px; border: 0; border-radius: 0; overflow: visible;
+}
+body .hq-act {
+  flex-direction: column; gap: 6px;
+  min-height: 76px; padding: 12px 8px;
+  border-radius: 22px;
+  background: rgba(var(--c), 0.12);
+  color: var(--text);
+  font-size: 14px; font-weight: 700;
+  border: 0 !important;
+  transition: transform 0.2s var(--ease-pop), background var(--dur-fast);
+}
+body .hq-act svg {
+  width: 36px; height: 36px; padding: 8px;
+  border-radius: 12px;
+  background: rgb(var(--c)); color: var(--ink);
+  stroke-width: 2.5;
+}
+body .hq-act:active { transform: scale(0.95); background: rgba(var(--c), 0.2); }
+body .hq-act.is-tf { --c: var(--info-rgb); }
+
+/* ---------- Cards and section heads ---------- */
+body .hx-card {
+  border: 0;
+  border-radius: 26px;
+  background: var(--surface);
+}
+body .hx-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+body .hx-link { font-weight: 700; color: var(--accent); }
+body .hq-sec, body .hq-alerts { border-top-color: var(--hairline); }
+body .hx-today-value { font-weight: 800; letter-spacing: -0.03em; }
+body .hx-flowbar, body .hx-pace-track { border-radius: 999px; }
+body .ah-title, body .page-title { font-weight: 800; letter-spacing: -0.03em; }
+
+/* Lists: rows breathe a little more, icons sit in round chips. */
+body .hq-row-ic { border-radius: 14px; }
+
+/* ---------- AI bubble: Moni's face ---------- */
+body .ai-fab {
+  width: 58px; height: 58px;
+  border: 2.5px solid var(--ink);
+  background: var(--pink);
+  color: var(--ink);
+  box-shadow: 3px 4px 0 0 #000;
+}
+.ai-fab .moni-mini { width: 46px; height: 46px; margin-top: 2px; }
+.ai-fab .moni-mini .moni-bob { animation: none; }
+
+/* ---------- Generic controls ---------- */
+body .btn-primary,
+body .mm-empty-action {
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  box-shadow: var(--sticker);
+}
+body .btn-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #0A0A0A; }
+
+/* ---------- Reminder & widget settings ---------- */
+.nt-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 0; }
+.nt-row + .nt-row { border-top: 1px solid var(--hairline); }
+.nt-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nt-row-text strong { font-size: 15px; font-weight: 700; }
+.nt-row-text span { font-size: 13px; color: var(--text-secondary); }
+.nt-time {
+  min-height: 44px; padding: 0 14px; border-radius: 14px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  font: 700 16px var(--font-display); font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+.nt-switch { position: relative; width: 52px; height: 32px; flex: none; }
+.nt-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.nt-switch span {
+  position: absolute; inset: 0; border-radius: 999px; background: var(--surface-elevated);
+  transition: background 0.2s;
+}
+.nt-switch span::after {
+  content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: #8a8a8a; transition: transform 0.25s var(--ease-pop), background 0.2s;
+}
+.nt-switch input:checked + span { background: var(--accent); }
+.nt-switch input:checked + span::after { transform: translateX(20px); background: var(--ink); }
+.nt-switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nt-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  font-weight: 700; font-size: 14px;
+}
+.nt-btn:active { transform: scale(0.97); }
+.nt-note { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+.nt-preview { display: flex; align-items: center; gap: 12px; padding: 12px; margin-top: 8px; border-radius: 18px; background: var(--surface-2); }
+.nt-preview .moni { width: 52px; height: 52px; flex: none; }
+.nt-preview p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.nt-preview strong { display: block; color: var(--text); font-size: 14px; }
+
+/* Native app: no browser chrome, so respect the status bar inset. */
+body.is-native .workspace-header { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+</style>
+<style>
+/* The month's "Sisa" chip could run past the card on narrow phones. */
+body .hx-flow-item { min-width: 0; }
+body .mm-rate-chip { max-width: 100%; white-space: normal; line-height: 1.25; }
+</style>
+<style>
+/* ============================================================
+   MOBILE DRAWER (Fresh)
+   Panel one tone step above the page, chunky right corners, the
+   brand mark as a sticker. Workspace switch = two sticker tiles
+   carrying each ledger's figure; rows are 52px with a lime icon
+   and dot on the open page. Opens with a decelerating slide and
+   a short stagger, closes faster (Script.html: toggleMobileNavDrawer).
+   ============================================================ */
+.ed-drawer-backdrop {
+  background: rgba(0, 0, 0, 0);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  transition: background 0.2s ease-in;
+}
+.ed-drawer-backdrop.is-open { background: rgba(0, 0, 0, 0.62); transition: background 0.3s ease-out; }
+.ed-drawer-content {
+  width: 304px; max-width: 86vw;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-right: 0;
+  border-radius: 0 28px 28px 0;
+  overflow: hidden;
+  animation: none;
+  transform: translateX(-104%);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1);
+  will-change: transform;
+}
+.ed-drawer-backdrop.is-open .ed-drawer-content { transform: none; transition: transform 0.42s var(--ease-out); }
+
+.ed-drawer-head { gap: 12px; padding: 4px 0 18px 4px; border-bottom: 0; }
+.ed-drawer-brand { gap: 12px; min-width: 0; }
+.ed-drawer-mark {
+  width: 40px; height: 40px; flex: none;
+  display: grid; place-items: center;
+  border-radius: 13px;
+  background: var(--accent);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 0 #000;
+  transform: rotate(-4deg);
+}
+.ed-drawer-brand .ed-brand-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.ed-drawer-close {
+  width: 48px; height: 48px; flex: none;
+  display: grid; place-items: center; padding: 0;
+  border-radius: 999px;
+  background: var(--surface-2); color: var(--text);
+  transition: transform 0.25s var(--ease-pop), background var(--dur-fast);
+}
+.ed-drawer-close svg { width: 20px; height: 20px; }
+.ed-drawer-close:active { transform: scale(0.88) rotate(-90deg); }
+.ed-drawer-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- Workspace switch -------------------------------------------- */
+.ed-ws-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 4px 4px 2px; }
+.ed-ws-tile {
+  display: flex; flex-direction: column; align-items: flex-start;
+  min-width: 0; min-height: 96px; padding: 12px 12px 11px;
+  border-radius: 20px;
+  border: 2.5px solid transparent;
+  background: var(--surface-2); color: var(--text-muted);
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s var(--ease-pop), background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.ed-ws-tile svg { width: 22px; height: 22px; margin-bottom: auto; stroke-width: 2.2; color: var(--text-secondary); }
+.ed-ws-name {
+  margin-top: 12px;
+  font-family: var(--font-display); font-size: 17px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em;
+  color: var(--text);
+}
+.ed-ws-val {
+  max-width: 100%; margin-top: 2px;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ed-ws-tile.active {
+  background: var(--accent); color: rgba(10, 10, 10, 0.7);
+  border-color: var(--ink);
+  box-shadow: 3px 4px 0 0 #000;
+  transform: rotate(-1.5deg);
+}
+.ed-ws-tile.active svg, .ed-ws-tile.active .ed-ws-name { color: var(--ink); }
+.ed-ws-tile:active { transform: scale(0.95); }
+.ed-ws-tile.active:active { transform: rotate(0) scale(0.96); box-shadow: 1px 1px 0 0 #000; }
+.ed-ws-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.is-switching .ed-ws-tile.active { animation: edPop 0.32s var(--ease-pop); }
+@keyframes edPop { 0% { transform: scale(0.9); } 60% { transform: rotate(-2deg) scale(1.04); } 100% { transform: rotate(-1.5deg); } }
+
+/* --- Pages + tools ------------------------------------------------ */
+.ed-drawer-nav { gap: 2px; padding: 14px 0 4px; overscroll-behavior: contain; }
+.ed-drawer-group { display: flex; flex-direction: column; gap: 2px; }
+.ed-drawer-group[hidden] { display: none; }
+.ed-drawer-tools { margin-top: 18px; }
+.ed-drawer-label { margin: 0; padding: 0 14px 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.ed-drawer-item {
+  min-height: 52px; padding: 0 14px; gap: 14px;
+  border-radius: 16px;
+  font-size: 15px; font-weight: 600; color: var(--text-secondary);
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast), color var(--dur-fast), transform 0.2s var(--ease-pop);
+}
+.ed-drawer-item svg { width: 21px; height: 21px; flex: none; color: var(--text-muted); transition: color var(--dur-fast); }
+.ed-drawer-item:hover { background: transparent; color: var(--text); }
+.ed-drawer-item.active { background: var(--surface-elevated); color: var(--text); font-weight: 700; }
+.ed-drawer-item.active svg { color: var(--accent); }
+.ed-drawer-item.active::after {
+  content: ''; flex: none; width: 6px; height: 6px; margin-left: auto;
+  border-radius: 50%; background: var(--accent);
+}
+.ed-drawer-item:active { transform: scale(0.97); background: var(--surface-2); }
+.ed-drawer-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ed-moni-ic { width: 21px; height: 21px; flex: none; display: grid; place-items: center; }
+.ed-moni-ic .moni { width: 28px; height: 28px; overflow: visible; }
+.ed-moni-ic .moni-bob, .ed-moni-ic .moni-eyes, .ed-moni-ic .moni-sprout { animation: none; }
+
+/* Entrance: tiles, then rows, 28ms apart (--i set by edDrawerSync). */
+.ed-drawer-backdrop.is-open .ed-ws-tile,
+.ed-drawer-backdrop.is-open .ed-drawer-item,
+.ed-drawer-backdrop.is-open .ed-drawer-label {
+  animation: edRowIn 0.46s var(--ease-out) backwards;
+  animation-delay: calc(90ms + var(--i, 0) * 28ms);
+}
+@keyframes edRowIn { from { opacity: 0; transform: translateX(-16px); } }
+
+@media (min-width: 720px) {
+  .ed-drawer-item:not(.active):hover { background: var(--surface-2); }
+  .ed-ws-tile:not(.active):hover { color: var(--text-secondary); background: var(--surface-elevated); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-drawer-backdrop, .ed-drawer-content,
+  .ed-drawer-backdrop.is-open, .ed-drawer-backdrop.is-open .ed-drawer-content { transition: none !important; }
+  .ed-drawer-backdrop.is-open .ed-ws-tile,
+  .ed-drawer-backdrop.is-open .ed-drawer-item,
+  .ed-drawer-backdrop.is-open .ed-drawer-label,
+  .is-switching .ed-ws-tile.active { animation: none; }
+}
+
+/* ============================================================
+   INVESTMENT WORKSPACE (Fresh)
+   Same system as Money Home: Moni sticker banner on top, the big
+   display figure on the page, one card, hairline lists. Lime is
+   the current month and the actions; sector colours are the Fresh
+   hues (Script.html: IV_SECTOR_COLORS).
+   ============================================================ */
+/* --- Target banner (reuses .moni-banner) ------------------------- */
+.moni-banner.iv-goal {
+  grid-template-columns: minmax(0, 1fr) 104px;
+  grid-template-areas: "text stage" "track track";
+  row-gap: 14px;
+  padding: 16px 16px 16px 18px;
+}
+.iv-goal .moni-banner-text { grid-area: text; padding-bottom: 0; }
+.iv-goal .moni-stage { grid-area: stage; width: 104px; height: 104px; margin: -44px -4px -12px 0; }
+.iv-goal .moni-streak { max-width: 100%; }
+.iv-goal .moni-streak > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-goal .moni-streak svg { width: 14px; height: 14px; flex: none; color: var(--accent); }
+.iv-goal .moni-title { font-size: 24px; }
+.iv-goal #mainProgressText { font-variant-numeric: tabular-nums; }
+.iv-goal-track { grid-area: track; min-width: 0; }
+.iv-goal-bar {
+  height: 14px; overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: rgba(255, 255, 255, 0.4);
+}
+.iv-goal-fill {
+  display: block; width: 0; height: 100%;
+  border-radius: 999px;
+  background: var(--ink);
+  transition: width 1s var(--ease-out) 0.2s;
+}
+.hx .iv-goal-meta { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: rgba(10, 10, 10, 0.74); }
+
+/* --- Value -------------------------------------------------------- */
+.iq > .iq-hero { animation-delay: 70ms; }
+.iq .iv-pl-amount { font-size: 14px; font-weight: 700; }
+/* .hx dl / .hx p reset margins at (0,1,1), so these need .hx too. */
+.hx .iq-stats { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.iq-stats .hx-flow-item + .hx-flow-item { border-left-color: var(--hairline); }
+.iq-stats .hx-flow-item dt { font-size: 13px; }
+.iq-stats .hx-flow-item dd:nth-of-type(1) {
+  font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Segmented switch (same as Activity's) ------------------------ */
+.iq-seg { gap: 2px; padding: 3px; border: 0; border-radius: 999px; background: var(--surface); }
+.iq .iq-seg-btn {
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: var(--text-muted);
+  transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-pop);
+}
+.iq .iq-seg-btn.active { background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
+.iq .iq-seg-btn:active { transform: scale(0.93); }
+/* 36px look, 48px hit area (Android 48dp). */
+.iq .iq-seg-btn { position: relative; }
+.iq .iq-seg-btn::after { content: ''; position: absolute; inset: -6px -1px; }
+
+/* --- Growth chart -------------------------------------------------- */
+.ivg-chart { padding-top: 18px; }
+.ivg-plot { height: 168px; gap: 5px; }
+.ivg-bar {
+  left: 8%; right: 8%;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--surface-elevated);
+  animation: ivgGrow 0.65s var(--ease-pop) backwards;
+}
+.ivg-col.is-now .ivg-bar { background: rgba(var(--accent-rgb), 0.42); }
+.ivg-col.is-selected .ivg-bar { background: var(--accent); }
+.ivg-col.is-neg .ivg-bar { background: rgba(var(--expense-rgb), 0.38); border-radius: 3px 3px 8px 8px; }
+.ivg-col.is-neg.is-selected .ivg-bar { background: var(--expense); }
+.ivg-tick { padding-top: 7px; height: 26px; font-size: 12px; font-weight: 600; }
+.ivg-col.is-selected .ivg-tick { color: var(--text); font-weight: 800; }
+.hx .ivg-col:active .ivg-bar { filter: brightness(1.15); }
+.ivg-read { min-height: 48px; padding-top: 10px; margin-top: 6px; border-top-color: var(--hairline); font-size: 14px; }
+.ivg-read strong { font-family: var(--font-display); font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.ivg-read b { font-weight: 800; }
+.ivg-read small { font-size: 13px; }
+@media (min-width: 720px) {
+  .hx .ivg-col:not(.is-selected):hover .ivg-bar { background: rgba(var(--accent-rgb), 0.6); }
+}
+
+/* --- The one card: next move -------------------------------------- */
+.iq-next-head { padding: 18px 18px 2px; }
+.iq-next-signal { align-items: center; gap: 14px; padding: 14px 18px 16px; }
+.iq-next-icon {
+  width: 44px; height: 44px; border-radius: 14px;
+  background: var(--accent); color: var(--ink);
+  transform: rotate(-4deg);
+}
+.iq-next-icon svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.iq-next-text strong { font-family: var(--font-display); font-size: 17px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+.iq-next-text p { margin-top: 3px; font-size: 13px; }
+.iq-sec { padding: 14px 18px 16px; border-top-color: var(--hairline); }
+.iq .iv-dca-head { font-size: 13px; }
+.iq .iv-dca-row strong { font-weight: 800; }
+.iq-sim { border-top-color: var(--hairline); }
+.iq-sim > summary { min-height: 52px; padding: 0 18px; font-size: 14px; font-weight: 700; }
+.iq-sim-body { padding: 0 18px 18px; }
+
+/* --- Lists: allocation + holdings ---------------------------------- */
+.iq .iv-alloc-row { padding: 14px 0; }
+.iq .iv-alloc-bar { height: 8px; background: var(--surface-2); }
+.iq .iv-alloc-target { width: 3px; border-radius: 2px; }
+.iq .iv-holding { min-height: 64px; }
+.iq .iv-holding-badge { width: 40px; height: 40px; border-radius: 14px; font-size: 11px; font-weight: 800; }
+.iq .iv-holding-nums strong, .iq .iv-alloc-row strong { font-variant-numeric: tabular-nums; }
+.iq .iv-more { color: var(--accent); font-weight: 700; }
+
+/* --- Platform + History pages -------------------------------------- */
+.ip-title { font-family: var(--font-display); font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+.ip-pf-mark { width: 40px; height: 40px; border-radius: 14px; font-weight: 800; }
+.ip-pf-sum { grid-template-columns: 40px minmax(0, 1fr) auto 18px; min-height: 68px; }
+.ip-pf-body { padding-left: 52px; }
+.ip-pf-info strong, .ip-pf-nums strong { font-size: 15px; font-weight: 700; }
+.ip-pf-bar { height: 6px; }
+.ip-split { height: 10px; gap: 3px; }
+.hx .ip-chip {
+  min-height: 38px; padding: 0 16px;
+  border: 0; background: var(--surface);
+  font-weight: 700; color: var(--text-secondary);
+  transition: background 0.2s, color 0.2s, transform 0.2s var(--ease-pop);
+}
+.hx .ip-chip.active { background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
+.hx .ip-chip:active { transform: scale(0.94); }
+.hx .ip-chip { position: relative; }
+.hx .ip-chip::after { content: ''; position: absolute; inset: -5px -2px; }
+.ip-month-head { font-family: var(--font-display); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; border-bottom-color: var(--hairline); }
+.ip-tx-ic { width: 40px; height: 40px; border-radius: 14px; }
+.ip-tx-ic svg { width: 18px; height: 18px; }
+.hx .ip-tx { grid-template-columns: 40px minmax(0, 1fr) auto; min-height: 64px; }
+.ip-tx-name { font-size: 15px; font-weight: 700; }
+.ip-tx-amt { font-size: 15px; font-weight: 800; }
+.hx .ip-more { color: var(--accent); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .iv-goal-fill { transition: none; }
+  .ivg-bar { animation: none; }
+}
+</style>
+<style>
+/* ============================================================
+   SHEETS, DIALOGS, TOAST (Fresh)
+   Panels sit one tone step above the page on a plain black scrim
+   (no navy glass, no blur). The Catat sheets take a tone from the
+   transaction type: the active type tab, the amount and its caret.
+   Selected chips are lime stickers, the save button names its action.
+   Motion: sheets rise with a decelerating curve and leave faster
+   (fxOpen / fxClose in Script.html); dialogs pop in; the form rows
+   rise in a short stagger.
+   ============================================================ */
+.action-sheet-backdrop,
+.modal-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  animation: fxFade 0.24s ease-out both;
+}
+.action-sheet-content {
+  background: var(--surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  box-shadow: none;
+  animation: fxSheetIn 0.44s var(--ease-out) both;
+}
+.action-sheet-handle { width: 44px; height: 5px; background: #3A3A3A; }
+.action-sheet-backdrop.is-closing,
+.modal-backdrop.is-closing { animation: fxFadeOut 0.2s ease-in both; pointer-events: none; }
+.action-sheet-backdrop.is-closing .action-sheet-content { animation: fxSheetOut 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+
+.modal-card {
+  background: var(--surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0;
+  border-radius: 26px;
+  padding: 22px 20px 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  animation: fxPopIn 0.36s var(--ease-pop) both;
+}
+.modal-backdrop.is-closing .modal-card { animation: fxPopOut 0.18s ease-in both; }
+.modal-head h3,
+.sheet-title {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+}
+.sheet-desc { font-size: 14px; color: var(--text-2); }
+.modal-close {
+  width: 44px; height: 44px;
+  background: var(--surface-2); color: var(--text);
+  transition: background 0.2s, transform 0.25s var(--ease-pop);
+}
+.modal-close:hover { background: var(--surface-elevated); color: var(--text); }
+.modal-close:active { transform: scale(0.92); }
+.modal-actions { gap: 10px; margin-top: 20px; }
+
+@keyframes fxFade { from { opacity: 0; } }
+@keyframes fxFadeOut { to { opacity: 0; } }
+@keyframes fxSheetIn { from { transform: translateY(100%); } }
+@keyframes fxSheetOut { to { transform: translateY(100%); } }
+@keyframes fxPopIn { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes fxPopOut { to { opacity: 0; transform: scale(0.96); } }
+@keyframes fxRise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes fxNudge { 0% { transform: scale(0.94); } 100% { transform: none; } }
+
+/* ---------- Catat: tone per type ---------- */
+#mmActionSheet, #actionSheet { --tone: var(--accent); }
+#mmActionSheet[data-type="expense"], #actionSheet[data-type="sell"] { --tone: #FF6B6B; }
+#mmActionSheet[data-type="transfer"], #actionSheet[data-type="transfer"] { --tone: #7CC8FF; }
+#actionSheet[data-type="value"] { --tone: #FFB547; }
+
+/* Type: pills on the panel; the chosen one is a sticker in the tone. */
+.tx-input-sheet > .tx-type-tabs { margin: 2px var(--sheet-pad) 0; }
+.tx-type-tabs {
+  gap: 6px;
+  padding: 0; margin-bottom: 0;
+  background: none; border: 0; border-radius: 0;
+}
+.tx-type-tab {
+  min-height: 44px; padding: 0 10px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 14px; font-weight: 700; letter-spacing: -0.01em;
+  box-shadow: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.3s var(--ease-pop);
+  -webkit-tap-highlight-color: transparent;
+}
+.tx-type-tab.active {
+  background: var(--tone, var(--accent));
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 2px 3px 0 0 #000;
+  transform: translateY(-1px);
+}
+.tx-type-tab:active { transform: scale(0.95); }
+.tx-type-tab:focus-visible { outline: 2px solid var(--tone, var(--accent)); outline-offset: 2px; }
+
+/* Amount: the one big thing, set in the display face, in the tone. */
+.tx-input-sheet > .tx-amount-hero { padding: 18px 0 10px; }
+.tx-amount-hero {
+  justify-content: flex-start; align-items: baseline; gap: 8px;
+  border-bottom: 0; margin-bottom: 0;
+}
+.tx-amount-hero.is-toned { animation: fxNudge 0.36s var(--ease-pop); }
+.tx-amount-prefix {
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+.tx-amount-field,
+.tx-input-sheet .tx-amount-field {
+  font-family: var(--font-display);
+  font-size: 48px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.05;
+  flex: 1 1 auto; width: auto; min-width: 0; max-width: none;
+  padding: 0; text-align: left;
+  color: var(--tone, var(--text));
+  caret-color: var(--tone, var(--accent));
+  transition: color 0.25s;
+}
+.tx-amount-field::placeholder { color: #3A3A3A; }
+
+/* Form rows */
+.tx-sheet-body { padding-top: 12px; }
+.tx-input-sheet .tx-section { margin-bottom: 16px; }
+.tx-section-label,
+.tx-input-sheet .tx-section-label {
+  margin-bottom: 6px;
+  font-size: 13px; font-weight: 700;
+  color: var(--text-2);
+  text-transform: none; letter-spacing: 0;
+}
+.tx-input-sheet .tx-chips,
+.tx-input-sheet .tx-recent-chips { padding-top: 3px; padding-bottom: 7px; }
+
+.tx-chip {
+  min-height: 44px; padding: 0 16px;
+  gap: 7px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px; font-weight: 700;
+  box-shadow: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.28s var(--ease-pop);
+}
+.tx-chip-icon { color: var(--chip-color, var(--text-2)); }
+.tx-chip-icon svg { width: 16px; height: 16px; }
+@media (hover: hover) {
+  .tx-chip:hover:not(.active) { background: var(--surface-elevated); color: var(--text); }
+}
+.tx-chip:active { transform: scale(0.94); }
+.tx-chip.active {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 2px 3px 0 0 #000;
+  transform: translateY(-1px);
+}
+.tx-chip.active .tx-chip-icon { color: var(--ink); }
+.tx-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tx-chip-sm { min-height: 40px; padding: 0 14px; font-size: 13px; }
+
+/* Recently used: one tap fills the form, so they read as shortcuts. */
+.tx-recent-chip,
+.tx-input-sheet .tx-recent-chip {
+  min-height: 40px; padding: 0 14px;
+  border: 0; border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--accent);
+  font-size: 13px; font-weight: 700;
+  transition: background 0.18s, transform 0.28s var(--ease-pop);
+}
+.tx-recent-chip:hover { background: rgba(var(--accent-rgb), 0.16); color: var(--accent); }
+.tx-recent-chip:active { transform: scale(0.94); }
+
+.tx-date-card {
+  min-height: 48px; padding: 0 16px;
+  gap: 10px;
+  border: 0; border-radius: 16px;
+  background: var(--surface-2);
+  font-size: 15px;
+}
+.tx-date-card::after {
+  content: '';
+  width: 18px; height: 18px; margin-left: auto; flex: none;
+  background: var(--text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.tx-date-card:hover { border-color: transparent; background: var(--surface-elevated); }
+.tx-date-label { color: var(--accent); font-size: 15px; font-weight: 800; }
+.tx-date-label:empty { display: none; }
+.tx-date-value { color: var(--text-2); font-size: 14px; font-weight: 600; }
+
+.tx-notes-input {
+  min-height: 48px;
+  border: 2px solid transparent; border-radius: 16px;
+  background: var(--surface-2);
+  font-size: 16px; font-weight: 600;
+}
+.tx-notes-input:focus { border-color: var(--accent); box-shadow: none; }
+.tx-notes-input::placeholder { color: #6E6E6E; }
+
+.iv-cash-info {
+  margin-top: 6px; padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13px; font-weight: 600; color: var(--text-2);
+}
+.iv-cash-info.insufficient { background: rgba(var(--error-rgb), 0.12); color: var(--error); }
+
+/* Primary buttons are stickers. Style.html's late ".btn-primary" refinement
+   forces border and shadow off with !important, which had flattened every
+   primary button in the app, so the sticker is restated here the same way. */
+body .btn-primary {
+  border: 2px solid var(--ink) !important;
+  box-shadow: 3px 3px 0 0 #000 !important;
+  font-weight: 700 !important;
+  transition: transform 0.25s var(--ease-pop), box-shadow 0.2s, opacity 0.2s;
+}
+body .btn-primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 #000 !important; }
+body .btn-primary:disabled { box-shadow: none !important; }
+
+/* Save: a lime sticker that names what it will do. */
+.tx-sheet-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+body .tx-save-btn {
+  min-height: 56px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ink);
+  border: 2.5px solid var(--ink) !important;
+  box-shadow: 3px 4px 0 0 #000 !important;
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 800 !important; letter-spacing: -0.015em;
+}
+body .tx-save-btn:active:not(:disabled) { transform: translate(2px, 3px); box-shadow: 1px 1px 0 0 #000 !important; }
+.tx-save-btn:disabled { opacity: 0.6; }
+.tx-save-btn.is-saved,
+.tx-save-btn.is-saved:disabled { opacity: 1; animation: fxNudge 0.4s var(--ease-pop); }
+
+/* Rows rise in after the sheet starts moving. */
+.action-sheet-backdrop:not(.is-closing) .tx-sheet-body > .tx-section {
+  animation: fxRise 0.38s var(--ease-out) both;
+  animation-delay: calc(90ms + var(--i, 0) * 35ms);
+}
+.tx-sheet-body > .tx-section:nth-child(2) { --i: 1; }
+.tx-sheet-body > .tx-section:nth-child(3) { --i: 2; }
+.tx-sheet-body > .tx-section:nth-child(4) { --i: 3; }
+.tx-sheet-body > .tx-section:nth-child(5) { --i: 4; }
+.tx-sheet-body > .tx-section:nth-child(6) { --i: 5; }
+.tx-sheet-body > .tx-section:nth-child(n+7) { --i: 6; }
+
+@media (max-width: 480px) {
+  .tx-input-sheet .tx-amount-field { font-size: 44px; }
+}
+
+/* ---------- Transaction detail: a receipt ---------- */
+.txd { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 4px 0; }
+.txd-type {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; margin: 0; padding: 0 12px 0 10px;
+  border-radius: 999px;
+  font-family: var(--font-family);
+  font-size: 13px; font-weight: 800; letter-spacing: 0;
+  color: var(--ink);
+  background: var(--accent);
+}
+.txd-type.is-expense { background: #FF6B6B; }
+.txd-type.is-transfer { background: #7CC8FF; }
+.txd-type svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.txd-amount {
+  margin: 12px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 11vw, 46px); font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.txd-amount.is-expense { color: #FF6B6B; }
+.txd-amount.is-income { color: var(--accent); }
+.txd-note { margin: 10px 0 0; font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--text); text-wrap: pretty; }
+.txd-meta {
+  align-self: stretch;
+  margin: 18px 0 0; padding: 4px 16px;
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+.txd-meta > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  min-height: 46px; padding: 12px 0;
+}
+.txd-meta > div + div { border-top: 1px solid #262626; }
+.txd-meta dt { font-size: 14px; color: var(--text-muted); font-weight: 600; }
+.txd-meta dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.txd-actions { align-self: stretch; display: flex; gap: 10px; margin-top: 18px; }
+.txd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 18px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-family: inherit; font-size: 15px; font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-pop), background 0.18s, box-shadow 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.txd-btn svg { width: 18px; height: 18px; }
+.txd-btn.is-edit {
+  flex: 1;
+  background: var(--accent); color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 4px 0 0 #000;
+}
+.txd-btn.is-edit:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 0 #000; }
+.txd-btn.is-delete { background: rgba(var(--error-rgb), 0.12); color: #FF6B6B; }
+.txd-btn.is-delete:active, .txd-btn.is-ghost:active { transform: scale(0.95); }
+.txd-btn.is-ghost { background: var(--surface-2); color: var(--text); }
+.txd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.txd-btn:disabled { opacity: 0.6; }
+.txd-form { margin-top: 14px; }
+
+/* Category / account detail sheets: groups on a tone step, rows readable. */
+.mm-detail-sub-group {
+  margin-top: 12px; padding: 12px 14px;
+  border: 0; border-radius: 18px;
+  background: var(--surface-2);
+}
+.mm-detail-sub-header { margin-bottom: 4px; padding-bottom: 8px; border-bottom: 1px solid #262626; }
+.mm-detail-sub-header span { font-size: 15px; font-weight: 800; }
+.mm-detail-sub-header strong { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+.mm-detail-tx-row { gap: 12px; min-height: 40px; padding: 6px 0; }
+.mm-detail-tx-row span { font-size: 14px; color: var(--text); min-width: 0; }
+.mm-detail-tx-row span small { display: block; font-size: 12px; margin-top: 1px; }
+.mm-detail-tx-row strong { font-size: 14px; flex: none; }
+
+/* ---------- Toast: a sticker that says what happened ---------- */
+.toast {
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--surface-elevated);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: var(--text);
+  font-size: 14px; font-weight: 700; line-height: 1.35;
+  box-shadow: 3px 4px 0 0 #000;
+  animation: fxToastIn 0.42s var(--ease-pop) both;
+}
+.toast.success { background: var(--accent); border-color: var(--ink); color: var(--ink); }
+.toast.error { background: #FF6B6B; border-color: var(--ink); color: var(--ink); }
+.toast.is-leaving { animation: fxToastOut 0.18s ease-in both; }
+@keyframes fxToastIn { from { opacity: 0; transform: translateY(16px) scale(0.92); } }
+@keyframes fxToastOut { to { opacity: 0; transform: translateY(8px) scale(0.96); } }
+
+/* Leftover navy: FAB scrim, scrollbars. */
+.fab-overlay { background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+::-webkit-scrollbar-thumb { background: #2E2E2E; }
+
+@media (prefers-reduced-motion: reduce) {
+  .action-sheet-backdrop, .modal-backdrop, .action-sheet-content, .modal-card,
+  .action-sheet-backdrop:not(.is-closing) .tx-sheet-body > .tx-section,
+  .tx-amount-hero.is-toned, .tx-save-btn.is-saved, .toast, .toast.is-leaving { animation: none !important; }
+  .tx-chip, .tx-type-tab, .txd-btn, .tx-save-btn { transition: none; }
+}
+</style>
+
 </head>
 
 <body>
@@ -10785,9 +11654,9 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
     <div class="ed-sidebar-brand" onclick="navigateApp('mmDashboardPage')" role="button" tabindex="0">
       <div class="ed-brand-icon">
         <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-          <rect width="28" height="28" rx="7" fill="#172329"/>
-          <path d="M7 19L12 11L16 16L21 8" stroke="#00B88A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="21" cy="8" r="2" fill="#00B88A"/>
+          <rect width="28" height="28" rx="7" fill="#1E1E1E"/>
+          <path d="M7 19L12 11L16 16L21 8" stroke="#C6F24E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="21" cy="8" r="2" fill="#C6F24E"/>
         </svg>
       </div>
       <div class="ed-brand-text">
@@ -10853,69 +11722,89 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
     </div>
   </aside>
 
-  <!-- ===== MOBILE OFF-CANVAS DRAWER ===== -->
+  <!-- ===== MOBILE OFF-CANVAS DRAWER (Fresh) =====
+       1. Brand + close
+       2. Workspace switch: two sticker tiles, each with its ledger's live
+          figure (saldo / nilai portofolio), filled by edDrawerSync()
+       3. The open workspace's own pages (the other group is hidden)
+       4. Tools: Moni AI chat, search
+       Active row, switch state and figures are synced every time it opens. -->
   <div class="ed-drawer-backdrop hidden" id="edMobileDrawer" onclick="closeMobileDrawer(event)">
-    <div class="ed-drawer-content">
+    <div class="ed-drawer-content" role="dialog" aria-modal="true" aria-label="Menu navigasi">
       <div class="ed-drawer-head">
         <div class="ed-drawer-brand">
-          <div class="ed-brand-icon">
-            <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
-              <rect width="28" height="28" rx="7" fill="#172329"/>
-              <path d="M7 19L12 11L16 16L21 8" stroke="#00B88A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="21" cy="8" r="2" fill="#00B88A"/>
+          <span class="ed-drawer-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <path d="M5 19.5L11 11L16 16L23 7" stroke="#0A0A0A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="23" cy="7" r="2.6" fill="#0A0A0A"/>
             </svg>
-          </div>
+          </span>
           <span class="ed-brand-title">MoneyMate</span>
         </div>
         <button type="button" class="ed-drawer-close" onclick="toggleMobileNavDrawer(false)" aria-label="Tutup menu">
           <i data-lucide="x"></i>
         </button>
       </div>
-      <nav class="ed-drawer-nav">
-        <button type="button" class="ed-drawer-item active" data-drawer-nav="mmDashboardPage" onclick="navigateApp('mmDashboardPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="layout-dashboard"></i>
-          <span>Home</span>
+
+      <div class="ed-ws-switch" role="group" aria-label="Pilih workspace">
+        <button type="button" class="ed-ws-tile" data-ws="money" aria-pressed="true" onclick="edDrawerWorkspace('money')">
+          <i data-lucide="wallet" aria-hidden="true"></i>
+          <span class="ed-ws-name">Money</span>
+          <span class="ed-ws-val" id="edWsMoneyVal">Keuangan harian</span>
         </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmHistoryPage" onclick="navigateApp('mmHistoryPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="arrow-left-right"></i>
-          <span>Activity (Transaksi)</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmBudgetPage" onclick="navigateApp('mmBudgetPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="pie-chart"></i>
-          <span>Budget Bulanan</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmAccountsPage" onclick="navigateApp('mmAccountsPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="wallet"></i>
-          <span>Rekening &amp; Kas</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="investments" onclick="navigateApp('investments');toggleMobileNavDrawer(false);">
-          <i data-lucide="trending-up"></i>
-          <span>Investasi &amp; Portofolio</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmInsightPage" onclick="navigateApp('mmInsightPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="sparkles"></i>
-          <span>Laporan &amp; Insight</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmSettingsPage" onclick="navigateApp('mmSettingsPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="settings"></i>
-          <span>Pengaturan</span>
-        </button>
-        <div class="ed-drawer-sep"></div>
-        <button type="button" class="ed-drawer-item" onclick="mmOpenAiChat();toggleMobileNavDrawer(false);">
-          <i data-lucide="sparkles"></i>
-          <span>Asisten Keuangan AI</span>
-        </button>
-        <button type="button" class="ed-drawer-item" onclick="mmOpenSearch();toggleMobileNavDrawer(false);">
-          <i data-lucide="search"></i>
-          <span>Cari Transaksi</span>
-        </button>
-      </nav>
-      <div class="ed-drawer-footer">
-        <button type="button" class="btn-ghost btn-full" onclick="switchWorkspace();toggleMobileNavDrawer(false);">
-          <i data-lucide="repeat"></i>
-          <span>Ganti Workspace</span>
+        <button type="button" class="ed-ws-tile" data-ws="invest" aria-pressed="false" onclick="edDrawerWorkspace('invest')">
+          <i data-lucide="trending-up" aria-hidden="true"></i>
+          <span class="ed-ws-name">Investasi</span>
+          <span class="ed-ws-val" id="edWsInvestVal">Portofolio</span>
         </button>
       </div>
+
+      <nav class="ed-drawer-nav" aria-label="Halaman">
+        <div class="ed-drawer-group" data-ws="money">
+          <button type="button" class="ed-drawer-item active" data-drawer-nav="mmDashboardPage" onclick="edDrawerGo('mmDashboardPage')">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Home</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmHistoryPage" onclick="edDrawerGo('mmHistoryPage')">
+            <i data-lucide="arrow-left-right" aria-hidden="true"></i><span>Activity</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmBudgetPage" onclick="edDrawerGo('mmBudgetPage')">
+            <i data-lucide="pie-chart" aria-hidden="true"></i><span>Budget bulanan</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmAccountsPage" onclick="edDrawerGo('mmAccountsPage')">
+            <i data-lucide="landmark" aria-hidden="true"></i><span>Rekening &amp; kas</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmInsightPage" onclick="edDrawerGo('mmInsightPage')">
+            <i data-lucide="chart-no-axes-column" aria-hidden="true"></i><span>Laporan &amp; insight</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmSettingsPage" onclick="edDrawerGo('mmSettingsPage')">
+            <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
+          </button>
+        </div>
+        <div class="ed-drawer-group" data-ws="invest">
+          <button type="button" class="ed-drawer-item" data-drawer-nav="dashboardPage" onclick="edDrawerGo('dashboardPage')">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="platformPage" onclick="edDrawerGo('platformPage')">
+            <i data-lucide="wallet" aria-hidden="true"></i><span>Platform</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="historyPage" onclick="edDrawerGo('historyPage')">
+            <i data-lucide="clock" aria-hidden="true"></i><span>History</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="settingsPage" onclick="edDrawerGo('settingsPage')">
+            <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
+          </button>
+        </div>
+
+        <div class="ed-drawer-group ed-drawer-tools">
+          <p class="ed-drawer-label">Lainnya</p>
+          <button type="button" class="ed-drawer-item" onclick="mmOpenAiChat();toggleMobileNavDrawer(false);">
+            <span class="ed-moni-ic" id="edMoniIc" aria-hidden="true"></span><span>Tanya Moni (AI)</span>
+          </button>
+          <button type="button" class="ed-drawer-item" onclick="mmOpenSearch();toggleMobileNavDrawer(false);">
+            <i data-lucide="search" aria-hidden="true"></i><span>Cari transaksi</span>
+          </button>
+        </div>
+      </nav>
     </div>
   </div>
 
@@ -10952,10 +11841,11 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
     <div id="investWorkspace" class="workspace" style="display:none;">
       <main class="main-content">
 
-        <!-- ===== DASHBOARD PAGE (v4 — "Quiet Ledger", same language as Home) =====
-             One card only (what to buy next); everything else is type on the
-             page background separated by hairlines.
-             1. Nilai       — big number, P/L, goal bar, modal / aset / cash
+        <!-- ===== DASHBOARD PAGE (v5 — "Fresh", same system as Money Home) =====
+             Moni banner on top, then one card (what to buy next); everything
+             else is type on the page background separated by hairlines.
+             0. Target      — Moni sticker banner: % to goal, ETA, ink bar
+             1. Nilai       — big number, P/L, modal / aset / cash
              2. Pertumbuhan — monthly bar chart (value / net deposits)
              3. Langkah     — the one card: next move, cash split, simulator
              4. Alokasi     — plain list, sector or platform
@@ -10965,29 +11855,33 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
         <div id="dashboardPage" class="page active-page">
           <div class="hx hq iq">
 
-            <!-- 1. NILAI -->
-            <section class="hq-hero iq-hero" aria-labelledby="ivHeroLabel">
-              <div class="iq-hero-top">
-                <p class="hq-label" id="ivHeroLabel">Nilai portofolio</p>
-                <span class="iq-goal-chip"><i data-lucide="flag" aria-hidden="true"></i><span id="mainTargetTitle">First 100 Million</span></span>
+            <!-- 1. TARGET — the same Moni sticker banner as Money Home.
+                 Moni's mood follows the portfolio (ivGoalMood), the ink
+                 bar is the true progress to the goal. -->
+            <section class="moni-banner iv-goal is-chill" id="ivGoalBanner" aria-labelledby="ivGoalTitle">
+              <div class="moni-banner-text">
+                <span class="moni-streak"><i data-lucide="flag" aria-hidden="true"></i><span id="mainTargetTitle">First 100 Million</span></span>
+                <p class="moni-title" id="ivGoalTitle"><span id="mainProgressText">0%</span> <span id="ivGoalWord">menuju target</span></p>
+                <p class="moni-sub" id="heroNote">Mulai catat investasi pertamamu.</p>
               </div>
+              <button type="button" class="moni-stage" id="ivGoalMoni" data-moni="invest" data-mood="chill" onclick="moniPoke(this)" aria-label="Moni, maskot MoneyMate. Ketuk untuk menyapa"></button>
+              <div class="iv-goal-track">
+                <div class="iv-goal-bar" id="ivGoalBar" role="progressbar" aria-label="Progres target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span class="iv-goal-fill" id="mainProgressFill"></span>
+                </div>
+                <p class="iv-goal-meta" id="progressTargetText">dari Rp0</p>
+              </div>
+            </section>
+
+            <!-- 2. NILAI -->
+            <section class="hq-hero iq-hero" aria-labelledby="ivHeroLabel">
+              <p class="hq-label" id="ivHeroLabel">Nilai portofolio</p>
               <h2 class="hq-amount" id="progressMainValue">Rp0</h2>
               <p class="hq-change">
                 <span class="mm-change-badge up" id="ivPlBadge">+0%</span>
                 <span class="iv-pl-amount" id="ivPlAmount">Rp0</span>
                 <span class="hq-change-note">belum direalisasi</span>
               </p>
-
-              <div class="iq-goal">
-                <div class="iq-goal-meta">
-                  <strong id="mainProgressText">0%</strong>
-                  <span id="progressTargetText">dari Rp0</span>
-                </div>
-                <div class="iq-goal-bar" id="ivGoalBar" role="progressbar" aria-label="Progres target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                  <span class="iq-goal-fill" id="mainProgressFill"></span>
-                </div>
-                <p class="iq-goal-note" id="heroNote">Mulai catat investasi pertamamu.</p>
-              </div>
 
               <dl class="hx-flow iq-stats">
                 <div class="hx-flow-item"><dt>Modal</dt><dd id="ivStatCapital">Rp0</dd></div>
@@ -11302,6 +12196,16 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
             <div class="hx-cols">
               <div class="hx-col hx-col-main">
 
+                <!-- 1b. MONI — maskot + kabar hari ini (mood dari data bulan ini) -->
+                <section class="moni-banner is-chill" id="moniBanner" aria-label="Kabar dari Moni">
+                  <div class="moni-banner-text">
+                    <span class="moni-streak is-off"><span>Memuat…</span></span>
+                    <p class="moni-title">Halo, aku Moni!</p>
+                    <p class="moni-sub">Lagi ngumpulin data keuanganmu…</p>
+                  </div>
+                  <div class="moni-stage"></div>
+                </section>
+
                 <!-- 2. SALDO -->
                 <section class="hq-hero" id="mmNetworthCard" aria-labelledby="hxHeroLabel">
                   <p class="hq-label" id="hxHeroLabel">Total saldo bersih</p>
@@ -11614,6 +12518,7 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
             <a href="#mmSetAccounts" class="settings-nav-chip active" onclick="settingsJump(event,'mmSetAccounts')">Akun</a>
             <a href="#mmSetBudget" class="settings-nav-chip" onclick="settingsJump(event,'mmSetBudget')">Budget</a>
             <a href="#mmSetCategories" class="settings-nav-chip" onclick="settingsJump(event,'mmSetCategories')">Kategori</a>
+            <a href="#mmSetReminder" class="settings-nav-chip" onclick="settingsJump(event,'mmSetReminder')">Pengingat</a>
             <a href="#mmSetAi" class="settings-nav-chip" onclick="settingsJump(event,'mmSetAi')">AI</a>
             <a href="#mmSetData" class="settings-nav-chip" onclick="settingsJump(event,'mmSetData')">Data</a>
           </nav>
@@ -11671,6 +12576,16 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
           </section>
 
           <!-- AI assistant: the DeepSeek key lives in this browser only -->
+          <section class="set-section" id="mmSetReminder">
+            <div class="set-section-head">
+              <div>
+                <h3 class="set-section-title">Pengingat &amp; Widget</h3>
+                <p class="set-section-sub">Notifikasi harian dari Moni dan widget layar utama</p>
+              </div>
+            </div>
+            <div class="set-card" id="mmSetReminderBody"></div>
+          </section>
+
           <section class="set-section" id="mmSetAi">
             <div class="set-section-head">
               <div>
@@ -11838,21 +12753,21 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
   <!-- ===== INVESTMENT TRACKER ACTION SHEET (Redesigned) ===== -->
   <div id="actionSheet" class="action-sheet-backdrop hidden" onclick="closeActionSheetBackdrop(event)">
-    <div class="action-sheet-content tx-input-sheet">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat investasi">
       <div class="action-sheet-handle"></div>
       
       <!-- Transaction Type Tabs -->
-      <div class="tx-type-tabs" id="ivTypeTabs">
-        <button class="tx-type-tab active" data-type="buy" onclick="ivSwitchType('buy')">Buy</button>
-        <button class="tx-type-tab" data-type="sell" onclick="ivSwitchType('sell')">Sell</button>
-        <button class="tx-type-tab" data-type="value" onclick="ivSwitchType('value')">Value</button>
-        <button class="tx-type-tab" data-type="transfer" onclick="ivSwitchType('transfer')">Transfer</button>
+      <div class="tx-type-tabs" id="ivTypeTabs" role="group" aria-label="Jenis transaksi">
+        <button type="button" class="tx-type-tab active" data-type="buy" aria-pressed="true" onclick="ivSwitchType('buy')">Beli</button>
+        <button type="button" class="tx-type-tab" data-type="sell" aria-pressed="false" onclick="ivSwitchType('sell')">Jual</button>
+        <button type="button" class="tx-type-tab" data-type="value" aria-pressed="false" onclick="ivSwitchType('value')">Nilai</button>
+        <button type="button" class="tx-type-tab" data-type="transfer" aria-pressed="false" onclick="ivSwitchType('transfer')">Transfer</button>
       </div>
 
       <!-- Amount Input (Hero) -->
       <div class="tx-amount-hero">
         <span class="tx-amount-prefix">Rp</span>
-        <input type="text" id="ivAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off">
+        <input type="text" id="ivAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Nominal">
       </div>
 
       <!-- Only the form scrolls: tabs + amount stay on top, Save stays at the bottom -->
@@ -11860,10 +12775,10 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
       <!-- Date -->
       <div class="tx-section" id="ivDateSection">
-        <label class="tx-section-label">Date</label>
+        <label class="tx-section-label">Tanggal</label>
         <div class="tx-date-wrapper">
           <button class="tx-date-card" type="button" onclick="document.getElementById('ivDateHidden').focus();document.getElementById('ivDateHidden').click();">
-            <span class="tx-date-label" id="ivDateLabel">Today</span>
+            <span class="tx-date-label" id="ivDateLabel">Hari ini</span>
             <span class="tx-date-value" id="ivDateValue"></span>
           </button>
           <input type="date" id="ivDateHidden" class="tx-date-hidden-input" onchange="ivUpdateDateDisplay()">
@@ -11879,35 +12794,33 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
       <!-- To Platform (Chips, shown only for transfer) -->
       <div class="tx-section" id="ivPlatformToSection" style="display:none;">
-        <label class="tx-section-label">To Platform</label>
+        <label class="tx-section-label">Ke platform</label>
         <div class="tx-chips" id="ivPlatformToChips"></div>
       </div>
 
       <!-- Sector (Chips, hidden for deposit/value) -->
       <div class="tx-section" id="ivSectorSection">
-        <label class="tx-section-label">Sector</label>
+        <label class="tx-section-label">Sektor</label>
         <div class="tx-chips" id="ivSectorChips"></div>
       </div>
 
       <!-- Asset (shown for buy/sell/value) -->
       <div class="tx-section" id="ivAssetSection">
-        <label class="tx-section-label" id="ivAssetLabel">Asset</label>
+        <label class="tx-section-label" id="ivAssetLabel">Aset</label>
         <div class="tx-chips" id="ivAssetChips"></div>
-        <input type="text" id="ivAssetCustom" class="tx-notes-input" placeholder="Type asset name..." style="display:none;margin-top:8px;">
+        <input type="text" id="ivAssetCustom" class="tx-notes-input" placeholder="Atau ketik nama aset" aria-label="Nama aset" style="display:none;margin-top:8px;">
       </div>
 
       <!-- Notes -->
       <div class="tx-section">
-        <input type="text" id="ivNotesInput" class="tx-notes-input" placeholder="Optional note...">
+        <input type="text" id="ivNotesInput" class="tx-notes-input" placeholder="Catatan (opsional)" aria-label="Catatan">
       </div>
 
       </div>
 
       <!-- Save Button -->
       <div class="tx-sheet-footer">
-      <button class="btn-primary btn-full tx-save-btn" id="ivSaveBtn" onclick="ivSubmit()">
-        Save Transaction
-      </button>
+      <button type="button" class="btn-primary btn-full tx-save-btn" id="ivSaveBtn" onclick="ivSubmit()">Simpan pembelian</button>
       </div>
     </div>
   </div>
@@ -11915,20 +12828,20 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
   <!-- ===== MONEY MANAGEMENT ACTION SHEET ===== -->
   <!-- ===== MONEY MANAGEMENT ACTION SHEET (Redesigned) ===== -->
   <div id="mmActionSheet" class="action-sheet-backdrop hidden" onclick="mmCloseActionSheetBackdrop(event)">
-    <div class="action-sheet-content tx-input-sheet">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat transaksi">
       <div class="action-sheet-handle"></div>
       
       <!-- Transaction Type Tabs -->
-      <div class="tx-type-tabs" id="txTypeTabs">
-        <button class="tx-type-tab active" data-type="expense" onclick="txSwitchType('expense')">Expense</button>
-        <button class="tx-type-tab" data-type="income" onclick="txSwitchType('income')">Income</button>
-        <button class="tx-type-tab" data-type="transfer" onclick="txSwitchType('transfer')">Transfer</button>
+      <div class="tx-type-tabs" id="txTypeTabs" role="group" aria-label="Jenis transaksi">
+        <button type="button" class="tx-type-tab active" data-type="expense" aria-pressed="true" onclick="txSwitchType('expense')">Pengeluaran</button>
+        <button type="button" class="tx-type-tab" data-type="income" aria-pressed="false" onclick="txSwitchType('income')">Pemasukan</button>
+        <button type="button" class="tx-type-tab" data-type="transfer" aria-pressed="false" onclick="txSwitchType('transfer')">Transfer</button>
       </div>
 
       <!-- Amount Input (Hero) -->
       <div class="tx-amount-hero">
         <span class="tx-amount-prefix">Rp</span>
-        <input type="text" id="txAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off">
+        <input type="text" id="txAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Nominal">
       </div>
 
       <!-- Only the form scrolls: tabs + amount stay on top, Save stays at the bottom -->
@@ -11936,16 +12849,16 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
       <!-- Recently Used -->
       <div class="tx-section" id="txRecentlyUsed" style="display:none;">
-        <label class="tx-section-label">Recently Used</label>
+        <label class="tx-section-label">Terakhir dipakai</label>
         <div class="tx-recent-chips" id="txRecentChips"></div>
       </div>
 
       <!-- Date -->
       <div class="tx-section">
-        <label class="tx-section-label">Date</label>
+        <label class="tx-section-label">Tanggal</label>
         <div class="tx-date-wrapper">
           <button class="tx-date-card" id="txDateCard" type="button" onclick="document.getElementById('txDateHidden').focus();document.getElementById('txDateHidden').click();">
-            <span class="tx-date-label" id="txDateLabel">Today</span>
+            <span class="tx-date-label" id="txDateLabel">Hari ini</span>
             <span class="tx-date-value" id="txDateValue"></span>
           </button>
           <input type="date" id="txDateHidden" class="tx-date-hidden-input" onchange="txUpdateDateDisplay()">
@@ -11954,63 +12867,61 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
       <!-- Category (Chips) -->
       <div class="tx-section" id="txCategorySection">
-        <label class="tx-section-label">Category</label>
+        <label class="tx-section-label">Kategori</label>
         <div class="tx-chips" id="txCategoryChips"></div>
       </div>
 
       <!-- Subcategory (Chips, shown after category selected) -->
       <div class="tx-section" id="txSubcategorySection" style="display:none;">
-        <label class="tx-section-label">Subcategory</label>
+        <label class="tx-section-label">Subkategori</label>
         <div class="tx-chips" id="txSubcategoryChips"></div>
       </div>
 
       <!-- Transfer: Direction Selector -->
       <div class="tx-section" id="txTransferDirSection" style="display:none;">
-        <label class="tx-section-label">Transfer Type</label>
+        <label class="tx-section-label">Jenis transfer</label>
         <div class="tx-chips" id="txTransferDirChips">
-          <button class="tx-chip active" style="--chip-color:#60a5fa" onclick="txSelectTransferDir('mm-to-mm')">
-            <span>Account → Account</span>
+          <button type="button" class="tx-chip active" data-dir="mm-to-mm" onclick="txSelectTransferDir('mm-to-mm')">
+            <span>Antar rekening</span>
           </button>
-          <button class="tx-chip" style="--chip-color:#3b82f6" onclick="txSelectTransferDir('mm-to-invest')">
-            <span>Account → Invest</span>
+          <button type="button" class="tx-chip" data-dir="mm-to-invest" onclick="txSelectTransferDir('mm-to-invest')">
+            <span>Rekening → Investasi</span>
           </button>
-          <button class="tx-chip" style="--chip-color:#8b5cf6" onclick="txSelectTransferDir('invest-to-mm')">
-            <span>Invest → Account</span>
+          <button type="button" class="tx-chip" data-dir="invest-to-mm" onclick="txSelectTransferDir('invest-to-mm')">
+            <span>Investasi → Rekening</span>
           </button>
         </div>
       </div>
 
       <!-- Account (Chips) -->
       <div class="tx-section" id="txAccountSection">
-        <label class="tx-section-label" id="txAccountLabel">Account</label>
+        <label class="tx-section-label" id="txAccountLabel">Rekening</label>
         <div class="tx-chips" id="txAccountChips"></div>
       </div>
 
       <!-- Transfer: To Account -->
       <div class="tx-section" id="txAccountToSection" style="display:none;">
-        <label class="tx-section-label" id="txAccountToLabel">To Account</label>
+        <label class="tx-section-label" id="txAccountToLabel">Ke rekening</label>
         <div class="tx-chips" id="txAccountToChips"></div>
       </div>
 
       <!-- Notes -->
       <div class="tx-section">
-        <input type="text" id="txNotesInput" class="tx-notes-input" placeholder="Optional note...">
+        <input type="text" id="txNotesInput" class="tx-notes-input" placeholder="Catatan (opsional)" aria-label="Catatan">
       </div>
 
       </div>
 
       <!-- Save Button -->
       <div class="tx-sheet-footer">
-      <button class="btn-primary btn-full tx-save-btn" id="txSaveBtn" onclick="txSubmit()">
-        Save Transaction
-      </button>
+      <button type="button" class="btn-primary btn-full tx-save-btn" id="txSaveBtn" onclick="txSubmit()">Simpan pengeluaran</button>
       </div>
     </div>
   </div>
 
   <!-- ===== MM MODAL (Account / Category) ===== -->
   <div id="mmModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mmModalTitle">
       <div class="modal-head">
         <h3 id="mmModalTitle">Add</h3>
         <button class="modal-close" aria-label="Tutup" onclick="closeModal('mmModal')">×</button>
@@ -12018,8 +12929,8 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
       <form id="mmModalForm" onsubmit="mmSubmitModal(event)">
         <div id="mmModalBody"></div>
         <div class="modal-actions">
-          <button type="button" class="btn-ghost" onclick="closeModal('mmModal')">Cancel</button>
-          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-ghost" onclick="closeModal('mmModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
         </div>
       </form>
     </div>
@@ -12043,20 +12954,20 @@ body.ws-invest .ws-dot.active { background: var(--accent); }
 
   <!-- ===== QUICK SETTING MODAL (Investment Tracker) ===== -->
   <div id="quickSettingModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quickSettingTitle">
       <div class="modal-head">
-        <h3>Add Item</h3>
+        <h3 id="quickSettingTitle">Tambah item</h3>
         <button class="modal-close" aria-label="Tutup" onclick="closeModal('quickSettingModal')">×</button>
       </div>
       <form id="quickSettingForm" onsubmit="submitQuickSetting(event)">
         <input type="hidden" name="key" id="quickSettingKey">
         <label class="form-label">
-          Value
-          <input type="text" name="value" id="quickSettingValue" class="form-input" placeholder="Type here..." required>
+          Nama
+          <input type="text" name="value" id="quickSettingValue" class="form-input" placeholder="Ketik di sini" required>
         </label>
         <div class="modal-actions">
-          <button type="button" class="btn-ghost" onclick="closeModal('quickSettingModal')">Cancel</button>
-          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-ghost" onclick="closeModal('quickSettingModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
         </div>
       </form>
     </div>
@@ -13808,7 +14719,7 @@ function injectAuthSettingsCard() {
 
   /* === UNIFIED APPLICATION NAVIGATION === */
   function navigateApp(target) {
-    if (target === 'investments' || target === 'dashboardPage' || target === 'platformPage' || target === 'historyPage') {
+    if (target === 'investments' || target === 'dashboardPage' || target === 'platformPage' || target === 'historyPage' || target === 'settingsPage') {
       if (currentWorkspace !== 'invest') switchWorkspace();
       if (target === 'investments' || target === 'dashboardPage') showPage('dashboardPage');
       else showPage(target);
@@ -13848,14 +14759,106 @@ function injectAuthSettingsCard() {
     });
   }
 
+  /* Mobile drawer. Opening syncs it to the app (which workspace, which
+     page, each ledger's figure), then slides it in; closing slides it out
+     faster and hides it once the slide is done. */
   function toggleMobileNavDrawer(open) {
     const drawer = document.getElementById('edMobileDrawer');
     if (!drawer) return;
-    const shouldOpen = open !== undefined ? open : drawer.classList.contains('hidden');
-    drawer.classList.toggle('hidden', !shouldOpen);
-    document.body.style.overflow = shouldOpen ? 'hidden' : '';
-    if (shouldOpen && window.lucide) lucide.createIcons();
+    const isOpen = drawer.classList.contains('is-open');
+    const shouldOpen = open !== undefined ? open : !isOpen;
+    clearTimeout(drawer._hideTimer);
+    if (shouldOpen) {
+      edDrawerSync();
+      drawer.classList.remove('hidden');
+      void drawer.offsetWidth;            // commit the off-screen state so the slide runs
+      drawer.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      if (window.lucide) lucide.createIcons();
+      const closeBtn = drawer.querySelector('.ed-drawer-close');
+      if (closeBtn) setTimeout(() => closeBtn.focus({ preventScroll: true }), 60);
+    } else {
+      if (!isOpen && drawer.classList.contains('hidden')) return;
+      // Hand focus back to the menu button it was opened from.
+      const opener = document.querySelector('.ws-drawer-btn');
+      if (opener && drawer.contains(document.activeElement)) opener.focus({ preventScroll: true });
+      drawer.classList.remove('is-open');
+      document.body.style.overflow = '';
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      drawer._hideTimer = setTimeout(() => drawer.classList.add('hidden'), reduced ? 0 : 220);
+    }
   }
+
+  function edDrawerSync() {
+    const drawer = document.getElementById('edMobileDrawer');
+    if (!drawer) return;
+    const ws = currentWorkspace;
+    drawer.dataset.ws = ws;
+    drawer.querySelectorAll('.ed-ws-tile').forEach(t => {
+      const on = t.dataset.ws === ws;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-pressed', String(on));
+    });
+    drawer.querySelectorAll('.ed-drawer-group[data-ws]').forEach(g => { g.hidden = g.dataset.ws !== ws; });
+
+    // Active row = the page that is actually showing in the open workspace.
+    const wrap = document.getElementById(ws === 'invest' ? 'investWorkspace' : 'moneyWorkspace');
+    const page = wrap && wrap.querySelector('.page.active-page');
+    const pageId = page ? page.id : (ws === 'invest' ? 'dashboardPage' : 'mmDashboardPage');
+    let i = 0;
+    drawer.querySelectorAll('.ed-ws-tile, .ed-drawer-group:not([hidden]) > .ed-drawer-item, .ed-drawer-label').forEach(el => {
+      el.style.setProperty('--i', i++);
+    });
+    drawer.querySelectorAll('.ed-drawer-item[data-drawer-nav]').forEach(b => {
+      const on = b.dataset.drawerNav === pageId;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+
+    // Each tile carries its ledger's headline figure once it has loaded.
+    const figure = (id, ready, fallback) => {
+      const el = document.getElementById(id);
+      const txt = el && ready ? el.textContent.trim() : '';
+      return txt || fallback;
+    };
+    const mmReady = typeof MM_DASHBOARD !== 'undefined' && !!MM_DASHBOARD;
+    const moneyVal = document.getElementById('edWsMoneyVal');
+    const investVal = document.getElementById('edWsInvestVal');
+    if (moneyVal) moneyVal.textContent = figure('mmNetWorthValue', mmReady, 'Keuangan harian');
+    if (investVal) investVal.textContent = figure('progressMainValue', !!LATEST_DASHBOARD_DATA, 'Portofolio');
+
+    const moniIc = document.getElementById('edMoniIc');
+    if (moniIc && !moniIc.firstChild && typeof moniSVG === 'function') moniIc.innerHTML = moniSVG('happy', { shadow: false });
+  }
+
+  function edDrawerGo(target) {
+    navigateApp(target);
+    if (target === 'dashboardPage' || target === 'platformPage' || target === 'historyPage' || target === 'settingsPage') {
+      window.scrollTo(0, 0);
+    }
+    toggleMobileNavDrawer(false);
+  }
+
+  function edDrawerWorkspace(ws) {
+    if (window.MM_NATIVE && MM_NATIVE.haptic) MM_NATIVE.haptic('light');
+    if (ws === currentWorkspace) { toggleMobileNavDrawer(false); return; }
+    switchWorkspace();
+    window.scrollTo(0, 0);
+    edDrawerSync();
+    // Let the tile's pop land before the drawer slides away.
+    const drawer = document.getElementById('edMobileDrawer');
+    if (drawer) drawer.classList.add('is-switching');
+    setTimeout(() => {
+      if (drawer) drawer.classList.remove('is-switching');
+      toggleMobileNavDrawer(false);
+    }, 240);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const drawer = document.getElementById('edMobileDrawer');
+    if (drawer && drawer.classList.contains('is-open')) toggleMobileNavDrawer(false);
+  });
 
   function closeMobileDrawer(event) {
     if (event.target && (event.target.id === 'edMobileDrawer' || event.target.classList.contains('ed-drawer-backdrop'))) {
@@ -13922,7 +14925,7 @@ function injectAuthSettingsCard() {
     if (customAsset) customAsset.value = '';
 
     // Show sheet
-    document.getElementById('actionSheet').classList.remove('hidden');
+    fxOpen('actionSheet');
 
     // Focus amount
     setTimeout(() => document.getElementById('ivAmountInput').focus(), 300);
@@ -13934,8 +14937,11 @@ function injectAuthSettingsCard() {
   }
 
   function closeActionSheet() {
-    document.getElementById('actionSheet').classList.add('hidden');
+    fxClose('actionSheet');
   }
+
+  const IV_SAVE_LABEL = { buy: 'Simpan pembelian', sell: 'Simpan penjualan', value: 'Perbarui nilai', transfer: 'Simpan transfer' };
+  function ivSaveLabel() { return IV_SAVE_LABEL[IV_TYPE] || 'Simpan'; }
 
   function closeActionSheetBackdrop(event) {
     if (event.target === event.currentTarget) closeActionSheet();
@@ -13944,8 +14950,13 @@ function injectAuthSettingsCard() {
   function ivSwitchType(type) {
     IV_TYPE = type;
     document.querySelectorAll('#ivTypeTabs .tx-type-tab').forEach(t => {
-      t.classList.toggle('active', t.dataset.type === type);
+      const on = t.dataset.type === type;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    fxSheetTone('actionSheet', type);
+    const ivSave = document.getElementById('ivSaveBtn');
+    if (ivSave && !ivSave.disabled) ivSave.textContent = ivSaveLabel();
 
     const sectorSection = document.getElementById('ivSectorSection');
     const assetSection = document.getElementById('ivAssetSection');
@@ -13959,20 +14970,20 @@ function injectAuthSettingsCard() {
       assetSection.style.display = 'none';
       dateSection.style.display = 'block';
       if (platformToSection) platformToSection.style.display = 'block';
-      if (platformLabel) platformLabel.textContent = 'From Platform';
+      if (platformLabel) platformLabel.textContent = 'Dari platform';
       ivRenderPlatformsTo();
     } else if (type === 'value') {
       sectorSection.style.display = 'block';
       assetSection.style.display = 'block';
       dateSection.style.display = 'none';
-      assetLabel.textContent = 'Asset';
+      assetLabel.textContent = 'Aset';
       if (platformToSection) platformToSection.style.display = 'none';
       if (platformLabel) platformLabel.textContent = 'Platform';
     } else {
       sectorSection.style.display = 'block';
       assetSection.style.display = 'block';
       dateSection.style.display = 'block';
-      assetLabel.textContent = 'Asset';
+      assetLabel.textContent = 'Aset';
       if (platformToSection) platformToSection.style.display = 'none';
       if (platformLabel) platformLabel.textContent = 'Platform';
     }
@@ -13990,8 +15001,8 @@ function injectAuthSettingsCard() {
     const val = input.value;
     const today = localISODate();
     const yesterday = localISODate(new Date(Date.now() - 86400000));
-    if (val === today) labelEl.textContent = 'Today';
-    else if (val === yesterday) labelEl.textContent = 'Yesterday';
+    if (val === today) labelEl.textContent = 'Hari ini';
+    else if (val === yesterday) labelEl.textContent = 'Kemarin';
     else labelEl.textContent = '';
     const d = new Date(val + 'T00:00:00');
     valueEl.textContent = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -14056,7 +15067,7 @@ function injectAuthSettingsCard() {
     }
     container.innerHTML = platforms.map(p => {
       const isActive = IV_SELECTED_PLATFORM_TO === p;
-      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#8b5cf6" onclick="ivSelectPlatformTo('${jsStr(p)}')">${escapeHtml(p)}</button>`;
+      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#7CC8FF" onclick="ivSelectPlatformTo('${jsStr(p)}')">${escapeHtml(p)}</button>`;
     }).join('');
   }
 
@@ -14069,7 +15080,7 @@ function injectAuthSettingsCard() {
     const container = document.getElementById('ivSectorChips');
     if (!container) return;
     const sectors = (APP_SETTINGS.Sector || []);
-    const colors = ['#22d3ee','#fbbf24','#818cf8','#f472b6','#a78bfa','#2dd4bf'];
+    const colors = ['#7CC8FF','#FFD43B','#C3A6FF','#FF8FB1','#FF9F5A','#5EE6B5'];
     container.innerHTML = sectors.map((s, i) => {
       const isActive = IV_SELECTED_SECTOR === s;
       return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:${colors[i % colors.length]}" onclick="ivSelectSector('${jsStr(s)}')">${escapeHtml(s)}</button>`;
@@ -14160,16 +15171,16 @@ function injectAuthSettingsCard() {
 
     const btn = document.getElementById('ivSaveBtn');
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+    btn.textContent = 'Menyimpan…';
 
     if (IV_TYPE === 'transfer') {
       // Transfer cash between platforms
-      if (!IV_SELECTED_PLATFORM_TO) { showToast('Pilih platform tujuan.', 'error'); btn.disabled = false; btn.textContent = 'Save Transaction'; return; }
-      if (IV_SELECTED_PLATFORM === IV_SELECTED_PLATFORM_TO) { showToast('Platform asal dan tujuan harus berbeda.', 'error'); btn.disabled = false; btn.textContent = 'Save Transaction'; return; }
+      if (!IV_SELECTED_PLATFORM_TO) { showToast('Pilih platform tujuan.', 'error'); btn.disabled = false; btn.textContent = ivSaveLabel(); return; }
+      if (IV_SELECTED_PLATFORM === IV_SELECTED_PLATFORM_TO) { showToast('Platform asal dan tujuan harus berbeda.', 'error'); btn.disabled = false; btn.textContent = ivSaveLabel(); return; }
       const transferCash = ivGetPlatformCash(IV_SELECTED_PLATFORM);
       if (amount > transferCash) {
         showToast('Cash ' + IV_SELECTED_PLATFORM + ' tidak cukup (Rp ' + transferCash.toLocaleString('id-ID') + ').', 'error');
-        btn.disabled = false; btn.textContent = 'Save Transaction';
+        btn.disabled = false; btn.textContent = ivSaveLabel();
         return;
       }
       google.script.run
@@ -14178,11 +15189,11 @@ function injectAuthSettingsCard() {
         .addCashTransfer({ date, fromPlatform: IV_SELECTED_PLATFORM, toPlatform: IV_SELECTED_PLATFORM_TO, amountIDR: amount, notes });
     } else if (IV_TYPE === 'buy') {
       const asset = IV_SELECTED_ASSET || (customAsset ? customAsset.value : '');
-      if (!IV_SELECTED_SECTOR || !asset) { showToast('Pilih sector dan asset.', 'error'); btn.disabled = false; btn.textContent = 'Save Transaction'; return; }
+      if (!IV_SELECTED_SECTOR || !asset) { showToast('Pilih sektor dan aset.', 'error'); btn.disabled = false; btn.textContent = ivSaveLabel(); return; }
       const availCash = ivGetPlatformCash(IV_SELECTED_PLATFORM);
       if (amount > availCash) {
         showToast('Cash ' + IV_SELECTED_PLATFORM + ' tidak cukup (Rp ' + availCash.toLocaleString('id-ID') + ').', 'error');
-        btn.disabled = false; btn.textContent = 'Save Transaction';
+        btn.disabled = false; btn.textContent = ivSaveLabel();
         return;
       }
       google.script.run
@@ -14190,14 +15201,14 @@ function injectAuthSettingsCard() {
         .withFailureHandler(e => ivHandleError(e, btn))
         .addTransaction({ date, platform: IV_SELECTED_PLATFORM, sector: IV_SELECTED_SECTOR, asset, amountIDR: amount, transactionType: 'Buy', notes });
     } else if (IV_TYPE === 'sell') {
-      if (!IV_SELECTED_SECTOR || !IV_SELECTED_ASSET) { showToast('Pilih sector dan asset.', 'error'); btn.disabled = false; btn.textContent = 'Save Transaction'; return; }
+      if (!IV_SELECTED_SECTOR || !IV_SELECTED_ASSET) { showToast('Pilih sektor dan aset.', 'error'); btn.disabled = false; btn.textContent = ivSaveLabel(); return; }
       google.script.run
         .withSuccessHandler(r => ivHandleSuccess(r, btn))
         .withFailureHandler(e => ivHandleError(e, btn))
         .addTransaction({ date, platform: IV_SELECTED_PLATFORM, sector: IV_SELECTED_SECTOR, asset: IV_SELECTED_ASSET, amountIDR: amount, transactionType: 'Sell', notes });
     } else if (IV_TYPE === 'value') {
       const asset = IV_SELECTED_ASSET || (customAsset ? customAsset.value : '');
-      if (!IV_SELECTED_SECTOR || !asset) { showToast('Pilih sector dan asset.', 'error'); btn.disabled = false; btn.textContent = 'Save Transaction'; return; }
+      if (!IV_SELECTED_SECTOR || !asset) { showToast('Pilih sektor dan aset.', 'error'); btn.disabled = false; btn.textContent = ivSaveLabel(); return; }
       google.script.run
         .withSuccessHandler(r => ivHandleSuccess(r, btn))
         .withFailureHandler(e => ivHandleError(e, btn))
@@ -14206,28 +15217,30 @@ function injectAuthSettingsCard() {
   }
 
   function ivHandleSuccess(result, btn) {
-    btn.disabled = false;
     if (result && result.success) {
-      btn.textContent = '✓ Saved!';
-      btn.style.background = 'var(--success)';
+      // Stays disabled until the sheet closes, so a second tap cannot save twice.
+      btn.textContent = 'Tersimpan';
+      btn.classList.add('is-saved');
       setTimeout(() => {
-        btn.textContent = 'Save Transaction';
-        btn.style.background = '';
+        btn.disabled = false;
+        btn.classList.remove('is-saved');
+        btn.textContent = ivSaveLabel();
         closeActionSheet();
       }, 800);
       LATEST_DASHBOARD_DATA = null;
       loadDashboard();
       loadAssetOptions();
     } else {
-      btn.textContent = 'Save Transaction';
-      showToast('Failed.', 'error');
+      btn.disabled = false;
+      btn.textContent = ivSaveLabel();
+      showToast('Gagal menyimpan.', 'error');
     }
   }
 
   function ivHandleError(err, btn) {
     btn.disabled = false;
-    btn.textContent = 'Save Transaction';
-    showToast(err.message || 'Failed.', 'error');
+    btn.textContent = ivSaveLabel();
+    showToast(err.message || 'Gagal menyimpan.', 'error');
   }
 
   /* === SETTINGS SECTION NAV ===
@@ -14387,7 +15400,7 @@ function injectAuthSettingsCard() {
   }
 
   // One colour per account, biggest first (the workspace gold leads).
-  const IV_PF_SHADES = ['var(--accent)', '#60a5fa', '#a78bfa', '#22d3ee', '#f472b6', '#34d399', '#fb923c', '#94a3b8'];
+  const IV_PF_SHADES = ['var(--accent)', '#7CC8FF', '#C3A6FF', '#FFD43B', '#FF8FB1', '#5EE6B5', '#FF9F5A', '#A3A3A3'];
 
   function renderPlatformAccounts(portfolio) {
     const list = document.getElementById('ivPfList');
@@ -14650,7 +15663,7 @@ function injectAuthSettingsCard() {
     const payload = formToPayload(form);
     payload.currentValueIDR = parseMoneyInput(payload.currentValueIDR);
     const submitBtn = form.querySelector('button[type="submit"]');
-    setButtonLoading(submitBtn, true, 'Saving...');
+    setButtonLoading(submitBtn, true, 'Menyimpan…');
     google.script.run
       .withSuccessHandler(result => {
         setButtonLoading(submitBtn, false, 'Save Value');
@@ -14663,7 +15676,7 @@ function injectAuthSettingsCard() {
       })
       .withFailureHandler(error => {
         setButtonLoading(submitBtn, false, 'Save Value');
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .updateAssetValue(payload);
   }
@@ -14686,18 +15699,18 @@ function injectAuthSettingsCard() {
           form.reset(); setTodayDefaults();
           closeActionSheet();
           loadDashboard();
-        } else { showToast('Failed.', 'error'); }
+        } else { showToast('Gagal.', 'error'); }
       })
       .withFailureHandler(error => {
         setButtonLoading(submitBtn, false, 'Sync Balance');
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .syncCashBalance(payload);
   }
 
   function saveSmartTransaction(form, payload, buttonText) {
     const submitBtn = form.querySelector('button[type="submit"]');
-    setButtonLoading(submitBtn, true, 'Saving...');
+    setButtonLoading(submitBtn, true, 'Menyimpan…');
     google.script.run
       .withSuccessHandler(result => {
         setButtonLoading(submitBtn, false, buttonText);
@@ -14710,7 +15723,7 @@ function injectAuthSettingsCard() {
       })
       .withFailureHandler(error => {
         setButtonLoading(submitBtn, false, buttonText);
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .addTransaction(payload);
   }
@@ -14731,11 +15744,11 @@ function injectAuthSettingsCard() {
         if (result && result.success) {
           showToast('Target updated.', 'success');
           loadDashboard();
-        } else { showToast('Failed.', 'error'); }
+        } else { showToast('Gagal.', 'error'); }
       })
       .withFailureHandler(error => {
         setButtonLoading(button, false, 'Save Goal');
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .updateMainTarget(payload);
   }
@@ -14753,18 +15766,18 @@ function injectAuthSettingsCard() {
     }
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
-    setButtonLoading(button, true, 'Saving...');
+    setButtonLoading(button, true, 'Menyimpan…');
     google.script.run
       .withSuccessHandler(result => {
         setButtonLoading(button, false, 'Save Allocation');
         if (result && result.success) {
           showToast('Allocation saved.', 'success');
           loadAllocationTargets(); loadDashboard();
-        } else { showToast('Failed.', 'error'); }
+        } else { showToast('Gagal.', 'error'); }
       })
       .withFailureHandler(error => {
         setButtonLoading(button, false, 'Save Allocation');
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .saveAllocationTargets({ items: cleanedItems });
   }
@@ -14776,7 +15789,7 @@ function injectAuthSettingsCard() {
     const value = form.value.value.trim();
     if (!key || !value) return;
     const button = form.querySelector('button[type="submit"]');
-    setButtonLoading(button, true, 'Saving...');
+    setButtonLoading(button, true, 'Menyimpan…');
     google.script.run
       .withSuccessHandler(result => {
         setButtonLoading(button, false, 'Save');
@@ -14788,7 +15801,7 @@ function injectAuthSettingsCard() {
       })
       .withFailureHandler(error => {
         setButtonLoading(button, false, 'Save');
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .addSettingItem({ key, value });
   }
@@ -14797,14 +15810,16 @@ function injectAuthSettingsCard() {
     const title = document.querySelector('#quickSettingModal .modal-head h3');
     const keyInput = document.getElementById('quickSettingKey');
     const valueInput = document.getElementById('quickSettingValue');
-    if (title) title.textContent = `Add ${key}`;
+    const QS_NAME = { Platform: 'platform', Sector: 'sektor', TransactionType: 'tipe transaksi' };
+    if (title) title.textContent = `Tambah ${QS_NAME[key] || key.toLowerCase()}`;
     if (keyInput) keyInput.value = key;
     if (valueInput) valueInput.value = '';
     openModal('quickSettingModal');
   }
 
   /* === RENDER DASHBOARD === */
-  const IV_SECTOR_COLORS = ['#60a5fa','#22d3ee','#a78bfa','#f472b6','#34d399','#fb923c','#e879f9','#94a3b8'];
+  // Fresh hues (Style_Fresh.html): sky, pink, sun, lime, tangerine, mint, lilac, stone.
+  const IV_SECTOR_COLORS = ['#7CC8FF','#FF8FB1','#FFD43B','#C6F24E','#FF9F5A','#5EE6B5','#C3A6FF','#A3A3A3'];
   let IV_SECTOR_COLOR_MAP = {};
   let IV_HOLDINGS_SORT = 'value';
   let IV_HOLDINGS_EXPANDED = false;
@@ -14843,7 +15858,7 @@ function injectAuthSettingsCard() {
   function ivSectorColor(sector) {
     if (!IV_SECTOR_COLOR_MAP[sector]) {
       const n = Object.keys(IV_SECTOR_COLOR_MAP).length;
-      IV_SECTOR_COLOR_MAP[sector] = sector === 'Cash' ? '#94a3b8' : IV_SECTOR_COLORS[n % IV_SECTOR_COLORS.length];
+      IV_SECTOR_COLOR_MAP[sector] = sector === 'Cash' ? '#8A8A8A' : IV_SECTOR_COLORS[n % IV_SECTOR_COLORS.length];
     }
     return IV_SECTOR_COLOR_MAP[sector];
   }
@@ -14864,7 +15879,9 @@ function injectAuthSettingsCard() {
     const plPct = capital > 0 ? pl / capital : 0;
 
     setText('mainTargetTitle', target.name || 'First 100 Million');
-    setText('progressMainValue', formatIDR(total));
+    // Same arrival as Money Home: the figure counts up to its value.
+    if (typeof mmCountUp === 'function') mmCountUp('progressMainValue', total);
+    else setText('progressMainValue', formatIDR(total));
 
     const badge = document.getElementById('ivPlBadge');
     if (badge) {
@@ -14885,6 +15902,7 @@ function injectAuthSettingsCard() {
     const bar = document.getElementById('ivGoalBar');
     if (bar) bar.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
     setText('heroNote', buildHeroNote(progress * 100, summary));
+    ivRenderGoalBanner(progress, plPct, capital);
 
     setText('ivStatCapital', ivShort(capital));
     setText('ivStatAssets', ivShort(summary.totalInvestedAssetsIDR));
@@ -15031,15 +16049,40 @@ function injectAuthSettingsCard() {
   function buildHeroNote(progress, summary) {
     const months = summary.estimatedMonthsLeft;
     const avg = summary.averageMonthlyInvestmentIDR || 0;
-    if (progress >= 100) return 'Target tercapai. Saatnya pasang target berikutnya.';
+    if (progress >= 100) return 'Saatnya pasang target berikutnya.';
     if (progress <= 0) return 'Mulai catat investasi pertamamu.';
     if (months && avg > 0) {
       const eta = new Date();
       eta.setMonth(eta.getMonth() + months);
       const when = new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(eta);
-      return `Dengan setoran rata-rata ${ivShort(avg)}/bulan, target tercapai ± ${when} (${months} bulan).`;
+      return `Setor ± ${ivShort(avg)}/bulan, tercapai ± ${when}.`;
     }
-    return 'Setor rutin tiap bulan supaya perkiraan waktu tercapai bisa dihitung.';
+    return 'Setor rutin tiap bulan biar waktu tercapainya bisa dihitung.';
+  }
+
+  /* Target banner: Moni's mood follows the portfolio, the field colour
+     follows Moni (same mapping as the Money Home banner). */
+  function ivGoalMood(progress, plPct, capital) {
+    if (progress >= 1) return 'party';
+    if (!(capital > 0)) return 'chill';
+    if (plPct <= -0.15) return 'broke';
+    if (plPct < 0) return 'worried';
+    if (plPct >= 0.1) return 'party';
+    return 'happy';
+  }
+
+  function ivRenderGoalBanner(progress, plPct, capital) {
+    const banner = document.getElementById('ivGoalBanner');
+    const stage = document.getElementById('ivGoalMoni');
+    if (!banner || !stage) return;
+    const mood = ivGoalMood(progress, plPct, capital);
+    banner.className = 'moni-banner iv-goal is-' + mood;
+    setText('ivGoalWord', progress >= 1 ? 'tercapai!' : 'menuju target');
+    if (stage.dataset.mood !== mood || !stage.firstChild) {
+      stage.dataset.mood = mood;
+      stage.innerHTML = (typeof moniSVG === 'function' ? moniSVG(mood) : '')
+        + '<span class="moni-bubble" role="status" aria-live="polite"></span>';
+    }
   }
 
   function fillTargetForm(target) {
@@ -15256,10 +16299,10 @@ function injectAuthSettingsCard() {
     'Sell':            { label: 'Jual',            icon: 'hand-coins',         tone: 'var(--accent)',         out: false },
     'Deposit':         { label: 'Setor',           icon: 'arrow-down-left',    tone: 'var(--income)',         out: false },
     'Withdraw':        { label: 'Tarik',           icon: 'arrow-up-right',     tone: 'var(--expense)',        out: true },
-    'Initial Holding': { label: 'Saldo awal',      icon: 'package',            tone: '#a78bfa',               out: false },
+    'Initial Holding': { label: 'Saldo awal',      icon: 'package',            tone: '#C3A6FF',               out: false },
     'Cash Adjustment': { label: 'Penyesuaian',     icon: 'sliders-horizontal', tone: 'var(--text-secondary)', out: false },
-    'Transfer Out':    { label: 'Transfer keluar', icon: 'arrow-right-left',   tone: '#60a5fa',               out: true },
-    'Transfer In':     { label: 'Transfer masuk',  icon: 'arrow-right-left',   tone: '#60a5fa',               out: false }
+    'Transfer Out':    { label: 'Transfer keluar', icon: 'arrow-right-left',   tone: 'var(--info)',           out: true },
+    'Transfer In':     { label: 'Transfer masuk',  icon: 'arrow-right-left',   tone: 'var(--info)',           out: false }
   };
 
   function ivHistFilter(type) {
@@ -15372,10 +16415,10 @@ function injectAuthSettingsCard() {
         if (result && result.success) {
           showToast('Deleted.', 'success');
           loadDashboard(); loadHistory(); loadAssetOptions();
-        } else { showToast('Failed.', 'error'); }
+        } else { showToast('Gagal.', 'error'); }
       })
       .withFailureHandler(error => {
-        showToast(error.message || 'Failed.', 'error');
+        showToast(error.message || 'Gagal.', 'error');
       })
       .deleteTransaction(rowNumber);
   }
@@ -15590,18 +16633,61 @@ function injectAuthSettingsCard() {
     // The access banner already explains every failure; don't stack toasts.
     if (type === 'error' && document.getElementById('dbAccessBanner')) return;
     toast.textContent = message;
+    // Restart the entrance even when a toast is already showing, and let the
+    // newest one own the timer (an older timer used to hide it early).
+    toast.className = 'toast hidden';
+    void toast.offsetWidth;
     toast.className = `toast ${type}`;
-    setTimeout(() => toast.classList.add('hidden'), 2800);
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.classList.add('is-leaving');
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 180);
+    }, 2800);
+  }
+
+  /* === OVERLAY MOTION ===
+     Sheets and dialogs leave with a short exit (.is-closing, Style_Fresh)
+     before they are hidden; exits are quicker than entrances. Anything that
+     still adds .hidden directly just closes without the exit. */
+  function fxReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function fxOpen(el) {
+    if (typeof el === 'string') el = document.getElementById(el);
+    if (!el) return;
+    clearTimeout(el._fxT);
+    el.classList.remove('is-closing', 'hidden');
+  }
+  function fxClose(el) {
+    if (typeof el === 'string') el = document.getElementById(el);
+    if (!el || el.classList.contains('hidden') || el.classList.contains('is-closing')) return;
+    if (fxReducedMotion()) { el.classList.add('hidden'); return; }
+    el.classList.add('is-closing');
+    el._fxT = setTimeout(() => {
+      el.classList.add('hidden');
+      el.classList.remove('is-closing');
+    }, 200);
+  }
+  /* Catat sheets: the type sets the sheet's tone (tab, amount) and the
+     amount gives a small nudge when it changes while the sheet is open. */
+  function fxSheetTone(sheetId, type) {
+    const el = document.getElementById(sheetId);
+    if (!el || el.dataset.type === type) return;
+    el.dataset.type = type;
+    const hero = el.querySelector('.tx-amount-hero');
+    if (!hero || el.classList.contains('hidden')) return;
+    hero.classList.remove('is-toned');
+    void hero.offsetWidth;
+    hero.classList.add('is-toned');
   }
 
   function openModal(id) {
-    const m = document.getElementById(id);
-    if (m) m.classList.remove('hidden');
+    fxOpen(id);
   }
 
   function closeModal(id) {
-    const m = document.getElementById(id);
-    if (m) m.classList.add('hidden');
+    fxClose(id);
   }
 
   function showError(error) {
@@ -15612,13 +16698,14 @@ function injectAuthSettingsCard() {
   /* === WORKSPACE SWITCHER === */
   let currentWorkspace = 'money'; // 'invest' or 'money'
 
-  // Each workspace has its own colour theme (Style.html: body.ws-invest),
-  // so it is obvious at a glance which one is open.
+  // Both workspaces share the Fresh theme (Style_Fresh.html). body.ws-invest
+  // still marks which one is open: the drawer, the Android back button and a
+  // few Investment-only rules read it.
   function ivApplyWorkspaceTheme() {
     const invest = currentWorkspace === 'invest';
     document.body.classList.toggle('ws-invest', invest);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', invest ? '#0B0E16' : '#090F12');
+    if (meta) meta.setAttribute('content', '#0A0A0A');
   }
 
   function switchWorkspace() {
@@ -16330,6 +17417,12 @@ function mmRenderDashboard(data) {
   mmRenderChart();
   mmRenderDashboardTransactions();
   mmRenderBudgetPage();
+  // Moni's banner, the home-screen widget and tonight's reminder all read
+  // the same freshly loaded numbers.
+  if (typeof moniRenderBanner === 'function') {
+    const moni = moniRenderBanner(data);
+    if (window.MM_NATIVE && MM_NATIVE.onDashboard) MM_NATIVE.onDashboard(data, moni);
+  }
   if (document.getElementById('mmAccountsPage') && document.getElementById('mmAccountsPage').classList.contains('active-page')) {
     mmRenderAccountsPage();
   }
@@ -16824,17 +17917,17 @@ function mmRenderSparkline(data) {
 
   svg.innerHTML =
     '<defs><linearGradient id="mmSparkFill" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="rgba(0,184,138,0.22)"/>' +
-      '<stop offset="1" stop-color="rgba(0,184,138,0)"/>' +
+      '<stop offset="0" stop-color="rgba(198,242,78,0.22)"/>' +
+      '<stop offset="1" stop-color="rgba(198,242,78,0)"/>' +
     '</linearGradient></defs>' +
     '<path class="lx-trend-area" d="' + line + ` L${last[0].toFixed(1)} ${h} L${xy[0][0].toFixed(1)} ${h} Z" fill="url(#mmSparkFill)"/>` +
-    '<path class="lx-trend-line" pathLength="1" d="' + line + '" fill="none" stroke="#00B88A" stroke-width="2.2" ' +
+    '<path class="lx-trend-line" pathLength="1" d="' + line + '" fill="none" stroke="#C6F24E" stroke-width="2.2" ' +
       'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
     // End marker: a zero-length round-capped stroke stays a true circle even
     // though the SVG stretches (preserveAspectRatio="none"); a <circle> would
     // squash into an ellipse on wide screens.
-    `<path class="lx-trend-dot-ring" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#090F12" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
-    `<path class="lx-trend-dot-core" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#00B88A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    `<path class="lx-trend-dot-ring" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#0A0A0A" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
+    `<path class="lx-trend-dot-core" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#C6F24E" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
 
   // Remove any obsolete absolute dot that might have floated outside the chart
   if (wrap) {
@@ -17100,7 +18193,7 @@ function mmShowBudgetDetail() {
 
   if (!cards.length) {
     content.innerHTML = '<h3 class="sheet-title">Monthly Budget</h3><p class="sheet-desc">Belum ada data alokasi. Atur di Settings → Budget Split.</p>';
-    sheet.classList.remove('hidden');
+    fxOpen(sheet);
     return;
   }
 
@@ -17109,7 +18202,7 @@ function mmShowBudgetDetail() {
     + mmBudgetSummaryHtml(t)
     + '<div class="lx-budget-rows">' + cards.map(c => mmBudgetRowHtml(c, true)).join('') + '</div>'
     + mmBudgetBasisHtml();
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 }
 
 function mmBreakdownEntries(type, txs) {
@@ -17268,27 +18361,40 @@ function mmDayLabel(dateStr) {
 function mmShowTxDetail(rowNumber, type, account, accountTo, category, subcategory, amount, notes, date) {
   const sheet = document.getElementById('mmTxDetailSheet');
   const content = document.getElementById('mmTxDetailContent');
-  
-  const prefix = type === 'Income' ? '+' : type === 'Expense' ? '-' : '';
-  const color = type === 'Income' ? 'var(--success)' : type === 'Expense' ? 'var(--error)' : '#60a5fa';
-  
-  let details = `<p style="font-size:12px;color:var(--text-muted);margin:4px 0;">${mmFormatDate(date)} · ${escapeHtml(account)}`;
-  if (type === 'Transfer' && accountTo) details += ` → ${escapeHtml(accountTo)}`;
-  if (category) details += ` · ${escapeHtml(category)}`;
-  if (subcategory) details += ` / ${escapeHtml(subcategory)}`;
-  details += `</p>`;
-  
+
+  // A receipt, not a form: what it was, how much, then the facts in rows.
+  const kind = type === 'Income' ? 'income' : type === 'Expense' ? 'expense' : 'transfer';
+  const KIND = {
+    income: { label: 'Pemasukan', icon: 'arrow-down-right', sign: '+' },
+    expense: { label: 'Pengeluaran', icon: 'arrow-up-right', sign: '-' },
+    transfer: { label: 'Transfer', icon: 'arrow-right-left', sign: '' }
+  }[kind];
+
+  const rows = [['Tanggal', mmFormatDate(date)]];
+  if (type === 'Transfer') {
+    rows.push(['Dari', account]);
+    if (accountTo) rows.push(['Ke', accountTo]);
+  } else {
+    rows.push(['Rekening', account]);
+  }
+  if (category) rows.push(['Kategori', subcategory ? category + ' · ' + subcategory : category]);
+
   content.innerHTML = `
-    <h3 class="sheet-title">${type}</h3>
-    <p style="font-size:22px;font-weight:800;color:${color};margin:8px 0;font-variant-numeric:tabular-nums;">${prefix}${mmFormatIDR(amount)}</p>
-    ${details}
-    ${notes ? `<p style="font-size:13px;color:var(--text);margin:8px 0;">${escapeHtml(notes)}</p>` : ''}
-    <button class="btn-primary btn-full" style="margin-top:16px;" onclick="mmShowEditTx(${rowNumber}, '${jsStr(type)}', '${jsStr(account)}', '${jsStr(accountTo || '')}', '${jsStr(category || '')}', '${jsStr(subcategory || '')}', ${amount}, '${jsStr(notes || '')}', '${jsStr(date || '')}')">Edit Transaction</button>
-    <button class="btn-primary btn-full" style="background:var(--error);box-shadow:0 4px 16px rgba(239,68,68,0.25);margin-top:8px;" onclick="mmDeleteTxFromDetail(${rowNumber})">Delete Transaction</button>
-    <button class="btn-ghost btn-full" style="margin-top:8px;" onclick="mmCloseTxDetailDirect()">Cancel</button>
+    <div class="txd">
+      <h3 class="txd-type is-${kind}">${lucideIconSvg(KIND.icon, 16)}<span>${KIND.label}</span></h3>
+      <p class="txd-amount is-${kind}">${KIND.sign}${mmFormatIDR(amount)}</p>
+      ${notes ? `<p class="txd-note">${escapeHtml(notes)}</p>` : ''}
+      <dl class="txd-meta">
+        ${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v || '–')}</dd></div>`).join('')}
+      </dl>
+      <div class="txd-actions">
+        <button type="button" class="txd-btn is-delete" onclick="mmDeleteTxFromDetail(${rowNumber})">${lucideIconSvg('trash', 18)}<span>Hapus</span></button>
+        <button type="button" class="txd-btn is-edit" onclick="mmShowEditTx(${rowNumber}, '${jsStr(type)}', '${jsStr(account)}', '${jsStr(accountTo || '')}', '${jsStr(category || '')}', '${jsStr(subcategory || '')}', ${amount}, '${jsStr(notes || '')}', '${jsStr(date || '')}')">${lucideIconSvg('pencil', 18)}<span>Ubah transaksi</span></button>
+      </div>
+    </div>
   `;
-  
-  sheet.classList.remove('hidden');
+
+  fxOpen(sheet);
 }
 
 function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory, amount, notes, date) {
@@ -17307,7 +18413,7 @@ function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory
   let extraFields = '';
   if (type === 'Transfer') {
     extraFields = `
-      <label class="form-label">To Account <select name="accountTo" class="form-input"><option value="">Select...</option>${accountToOpts}</select></label>`;
+      <label class="form-label">Ke rekening <select name="accountTo" class="form-input"><option value="">Pilih…</option>${accountToOpts}</select></label>`;
   } else {
     const allocCats = MM_ALLOCATION.map(a => a.category);
     const catOpts = allocCats.map(c => {
@@ -17315,20 +18421,22 @@ function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory
       return `<option value="${escapeHtml(c)}" ${sel}>${escapeHtml(c)}</option>`;
     }).join('');
     extraFields = `
-      <label class="form-label">Category <select name="category" class="form-input"><option value="">None</option>${catOpts}</select></label>
-      <label class="form-label">Subcategory <input type="text" name="subcategory" class="form-input" value="${escapeHtml(subcategory)}" placeholder="Optional"></label>`;
+      <label class="form-label">Kategori <select name="category" class="form-input"><option value="">Tanpa kategori</option>${catOpts}</select></label>
+      <label class="form-label">Subkategori <input type="text" name="subcategory" class="form-input" value="${escapeHtml(subcategory)}" placeholder="Opsional"></label>`;
   }
 
   content.innerHTML = `
-    <h3 class="sheet-title">Edit ${type}</h3>
-    <form id="mmEditTxForm" class="form-stack" style="margin-top:12px;" onsubmit="mmSubmitEditTx(event, ${rowNumber}, '${escapeHtml(type)}')">
-      <label class="form-label">Date <input type="date" name="date" class="form-input" value="${date}" required></label>
-      <label class="form-label">Account <select name="account" class="form-input" required><option value="">Select...</option>${accountOpts}</select></label>
+    <h3 class="sheet-title">Ubah transaksi</h3>
+    <form id="mmEditTxForm" class="form-stack txd-form" onsubmit="mmSubmitEditTx(event, ${rowNumber}, '${escapeHtml(type)}')">
+      <label class="form-label">Tanggal <input type="date" name="date" class="form-input" value="${date}" required></label>
+      <label class="form-label">${type === 'Transfer' ? 'Dari rekening' : 'Rekening'} <select name="account" class="form-input" required><option value="">Pilih…</option>${accountOpts}</select></label>
       ${extraFields}
-      <label class="form-label">Amount <input type="text" name="amount" class="form-input money-input" value="${new Intl.NumberFormat('en').format(amount)}" inputmode="decimal" required></label>
-      <label class="form-label">Notes <textarea name="notes" class="form-input" rows="2">${escapeHtml(notes)}</textarea></label>
-      <button type="submit" class="btn-primary btn-full">Save Changes</button>
-      <button type="button" class="btn-ghost btn-full" onclick="mmCloseTxDetailDirect()">Cancel</button>
+      <label class="form-label">Nominal <input type="text" name="amount" class="form-input money-input" value="${new Intl.NumberFormat('en').format(amount)}" inputmode="decimal" required></label>
+      <label class="form-label">Catatan <textarea name="notes" class="form-input" rows="2">${escapeHtml(notes)}</textarea></label>
+      <div class="txd-actions">
+        <button type="button" class="txd-btn is-ghost" onclick="mmCloseTxDetailDirect()"><span>Batal</span></button>
+        <button type="submit" class="txd-btn is-edit"><span>Simpan perubahan</span></button>
+      </div>
     </form>`;
   
   setupMoneyInputs();
@@ -17350,51 +18458,49 @@ function mmSubmitEditTx(event, rowNumber, type) {
   };
 
   const btn = form.querySelector('button[type="submit"]');
-  setButtonLoading(btn, true, 'Saving...');
+  setButtonLoading(btn, true, 'Menyimpan…');
 
   google.script.run
     .withSuccessHandler(result => {
-      setButtonLoading(btn, false, 'Save Changes');
+      setButtonLoading(btn, false, 'Simpan perubahan');
       if (result && result.success) {
-        showToast('Transaction updated.', 'success');
+        showToast('Transaksi diperbarui.', 'success');
         mmCloseTxDetailDirect();
         MM_DASHBOARD = null;
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
-      } else { showToast('Failed.', 'error'); }
+      } else { showToast('Gagal menyimpan.', 'error'); }
     })
     .withFailureHandler(err => {
-      setButtonLoading(btn, false, 'Save Changes');
-      showToast(err.message || 'Failed.', 'error');
+      setButtonLoading(btn, false, 'Simpan perubahan');
+      showToast(err.message || 'Gagal menyimpan.', 'error');
     })
     .mmUpdateTransaction(payload);
 }
 
 function mmCloseTxDetail(event) {
-  if (event.target === event.currentTarget) {
-    document.getElementById('mmTxDetailSheet').classList.add('hidden');
-  }
+  if (event.target === event.currentTarget) fxClose('mmTxDetailSheet');
 }
 
 function mmCloseTxDetailDirect() {
-  document.getElementById('mmTxDetailSheet').classList.add('hidden');
+  fxClose('mmTxDetailSheet');
 }
 
 function mmDeleteTxFromDetail(rowNumber) {
-  if (!confirm('Delete this transaction?')) return;
+  if (!confirm('Hapus transaksi ini? Tindakan ini tidak bisa dibatalkan.')) return;
   google.script.run
     .withSuccessHandler(result => {
       if (result && result.success) {
-        showToast('Transaction deleted.', 'success');
-        document.getElementById('mmTxDetailSheet').classList.add('hidden');
+        showToast('Transaksi dihapus.', 'success');
+        fxClose('mmTxDetailSheet');
         MM_DASHBOARD = null;
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
       } else {
-        showToast('Failed to delete.', 'error');
+        showToast('Gagal menghapus.', 'error');
       }
     })
-    .withFailureHandler(err => showToast(err.message || 'Failed.', 'error'))
+    .withFailureHandler(err => showToast(err.message || 'Gagal menghapus.', 'error'))
     .mmDeleteTransaction(rowNumber);
 }
 
@@ -17498,15 +18604,15 @@ function mmRenderAllTime(data, container) {
   const options = {
     series: [{ name: 'Masuk', data: chartData.map(d => d.income) }, { name: 'Keluar', data: chartData.map(d => d.expense) }],
     chart: { type: 'area', height: 160, background: 'transparent', toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: true, easing: 'easeinout', speed: 600 } },
-    colors: ['#22B887', '#E77979'],
+    colors: ['#C6F24E', '#FF6B6B'],
     stroke: { curve: 'smooth', width: 2 },
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0, stops: [0, 100] } },
     grid: { show: true, borderColor: 'rgba(255,255,255,0.06)', strokeDashArray: 4, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { top: 0, bottom: 0, left: 20, right: 20 } },
-    xaxis: { categories: chartData.map(d => short(d.month)), axisBorder: { show: false }, axisTicks: { show: false }, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: '#93A19B', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' } } },
+    xaxis: { categories: chartData.map(d => short(d.month)), axisBorder: { show: false }, axisTicks: { show: false }, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: '#B4B4B4', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' } } },
     yaxis: { labels: { show: false }, max: function (max) { return max * 1.15; } },
     markers: { size: 0, hover: { size: 4, sizeOffset: 2 } },
     tooltip: { theme: 'dark', style: { fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' }, y: { formatter: function (val) { return mmFormatIDR(val); } } },
-    legend: { show: true, position: 'top', horizontalAlign: 'right', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif', fontWeight: 500, labels: { colors: '#93A19B' }, markers: { width: 8, height: 8, radius: 4 }, offsetY: 0 },
+    legend: { show: true, position: 'top', horizontalAlign: 'right', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif', fontWeight: 500, labels: { colors: '#B4B4B4' }, markers: { width: 8, height: 8, radius: 4 }, offsetY: 0 },
     dataLabels: { enabled: false }
   };
   mmHistoryChart = new ApexCharts(el, options);
@@ -18079,17 +19185,17 @@ function mmRenderSettingsAccounts() {
 function mmShowAddAccount() {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Add Account';
+  title.textContent = 'Tambah rekening';
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="account">
-      <label class="form-label">Name <input type="text" name="name" class="form-input" placeholder="BCA, Cash, E-wallet..." required></label>
-      <label class="form-label">Icon (emoji) <input type="text" name="icon" class="form-input" placeholder="💳" value="💳"></label>
-      <label class="form-label">Initial Balance <input type="text" name="initialBalance" class="form-input money-input" inputmode="decimal" placeholder="0"></label>
-      <label class="form-label">Show on Dashboard
+      <label class="form-label">Nama <input type="text" name="name" class="form-input" placeholder="BCA, Cash, e-wallet" required></label>
+      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" placeholder="💳" value="💳"></label>
+      <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" inputmode="decimal" placeholder="0"></label>
+      <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
-          <option value="true">Yes</option>
-          <option value="false">No</option>
+          <option value="true">Ya</option>
+          <option value="false">Tidak</option>
         </select>
       </label>
     </div>`;
@@ -18098,7 +19204,7 @@ function mmShowAddAccount() {
 }
 
 function mmDeleteAccountConfirm(accountId) {
-  if (!confirm('Delete this account?')) return;
+  if (!confirm('Hapus rekening ini?')) return;
   google.script.run
     .withSuccessHandler(result => {
       if (result.success) {
@@ -18114,18 +19220,18 @@ function mmDeleteAccountConfirm(accountId) {
 function mmShowEditAccount(id, name, icon, initialBalance, showOnDashboard) {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Edit Account';
+  title.textContent = 'Ubah rekening';
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="editAccount">
       <input type="hidden" name="accountId" value="${id}">
-      <label class="form-label">Name <input type="text" name="name" class="form-input" value="${escapeHtml(name)}" required></label>
-      <label class="form-label">Icon (emoji) <input type="text" name="icon" class="form-input" value="${escapeHtml(icon)}"></label>
-      <label class="form-label">Initial Balance <input type="text" name="initialBalance" class="form-input money-input" value="${new Intl.NumberFormat('en').format(initialBalance)}" inputmode="decimal"></label>
-      <label class="form-label">Show on Dashboard
+      <label class="form-label">Nama <input type="text" name="name" class="form-input" value="${escapeHtml(name)}" required></label>
+      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" value="${escapeHtml(icon)}"></label>
+      <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" value="${new Intl.NumberFormat('en').format(initialBalance)}" inputmode="decimal"></label>
+      <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
-          <option value="true" ${showOnDashboard ? 'selected' : ''}>Yes</option>
-          <option value="false" ${!showOnDashboard ? 'selected' : ''}>No</option>
+          <option value="true" ${showOnDashboard ? 'selected' : ''}>Ya</option>
+          <option value="false" ${!showOnDashboard ? 'selected' : ''}>Tidak</option>
         </select>
       </label>
     </div>`;
@@ -18175,25 +19281,25 @@ function mmToggleAllocEdit() {
 function mmShowAddCategory() {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Add Category';
+  title.textContent = 'Tambah kategori';
   const allocCats = MM_ALLOCATION.map(a => a.category);
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="category">
-      <label class="form-label">Type
+      <label class="form-label">Jenis
         <select name="type" class="form-input">
-          <option value="Expense">Expense</option>
-          <option value="Income">Income</option>
+          <option value="Expense">Pengeluaran</option>
+          <option value="Income">Pemasukan</option>
         </select>
       </label>
-      <label class="form-label">Category
+      <label class="form-label">Kategori
         <select name="category" class="form-input" id="mmModalCatSelect">
           ${allocCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
-          <option value="__custom__">Custom...</option>
+          <option value="__custom__">Kategori baru…</option>
         </select>
       </label>
-      <label class="form-label" id="mmModalCustomCatLabel" style="display:none;">Custom Category <input type="text" name="customCategory" class="form-input" placeholder="Category name"></label>
-      <label class="form-label">Subcategory <input type="text" name="subcategory" class="form-input" placeholder="e.g. Food, Transport..."></label>
+      <label class="form-label" id="mmModalCustomCatLabel" style="display:none;">Nama kategori baru <input type="text" name="customCategory" class="form-input" placeholder="Nama kategori"></label>
+      <label class="form-label">Subkategori <input type="text" name="subcategory" class="form-input" placeholder="Mis. Makan, Transport"></label>
     </div>`;
   openModal('mmModal');
 
@@ -18414,7 +19520,7 @@ function mmShowCategoryDetail(category, type) {
   const sheet = document.getElementById('mmCategoryDetailSheet');
   const content = document.getElementById('mmCategoryDetailContent');
   content.innerHTML = skRows(5);
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 
   const now = new Date();
   const monthStartStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
@@ -18463,15 +19569,13 @@ function mmShowCategoryDetail(category, type) {
       content.innerHTML = html;
     })
     .withFailureHandler(err => {
-      content.innerHTML = '<div class="empty-state">Failed to load detail.</div>';
+      content.innerHTML = '<div class="empty-state">Gagal memuat rincian.</div>';
     })
     .mmGetTransactions({ startDate: monthStartStr });
 }
 
 function mmCloseCategoryDetail(event) {
-  if (event.target === event.currentTarget) {
-    document.getElementById('mmCategoryDetailSheet').classList.add('hidden');
-  }
+  if (event.target === event.currentTarget) fxClose('mmCategoryDetailSheet');
 }
 
 /* === ACCOUNT TRANSACTIONS DETAIL === */
@@ -18479,7 +19583,7 @@ function mmShowAccountTransactions(accountName) {
   const sheet = document.getElementById('mmCategoryDetailSheet');
   const content = document.getElementById('mmCategoryDetailContent');
   content.innerHTML = skRows(5);
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 
   // Get transactions from cache
   const txs = (MM_DASHBOARD && MM_DASHBOARD.monthTransactions) || [];
@@ -18631,6 +19735,8 @@ function lucideIconSvg(name, size) {
     'chevron-down': '<path d="m6 9 6 6 6-6"/>',
     'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     'arrow-down-to-line': '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
     'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
     'banknote': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
@@ -19632,7 +20738,7 @@ function mmShowActionSheet(type) {
   document.getElementById('txNotesInput').value = '';
 
   // Show sheet
-  document.getElementById('mmActionSheet').classList.remove('hidden');
+  fxOpen('mmActionSheet');
 
   // Deliberately not auto-focusing the amount field: on a phone that forces
   // the keyboard open over the sheet before the user has picked anything.
@@ -19645,8 +20751,11 @@ function mmShowActionSheet(type) {
 }
 
 function mmCloseActionSheet() {
-  document.getElementById('mmActionSheet').classList.add('hidden');
+  fxClose('mmActionSheet');
 }
+
+const TX_SAVE_LABEL = { expense: 'Simpan pengeluaran', income: 'Simpan pemasukan', transfer: 'Simpan transfer' };
+function txSaveLabel() { return TX_SAVE_LABEL[TX_TYPE] || 'Simpan'; }
 
 function mmCloseActionSheetBackdrop(event) {
   if (event.target === event.currentTarget) mmCloseActionSheet();
@@ -19655,9 +20764,14 @@ function mmCloseActionSheetBackdrop(event) {
 /* === TYPE SWITCHING === */
 function txSwitchType(type) {
   TX_TYPE = type;
-  document.querySelectorAll('.tx-type-tab').forEach(t => {
-    t.classList.toggle('active', t.dataset.type === type);
+  document.querySelectorAll('#txTypeTabs .tx-type-tab').forEach(t => {
+    const on = t.dataset.type === type;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  fxSheetTone('mmActionSheet', type);
+  const txSave = document.getElementById('txSaveBtn');
+  if (txSave && !txSave.disabled) txSave.textContent = txSaveLabel();
 
   // Show/hide transfer sections
   const catSection = document.getElementById('txCategorySection');
@@ -19678,7 +20792,7 @@ function txSwitchType(type) {
     subSection.style.display = TX_SELECTED_CATEGORY ? 'block' : 'none';
     accToSection.style.display = 'none';
     if (dirSection) dirSection.style.display = 'none';
-    accLabel.textContent = 'Account';
+    accLabel.textContent = 'Rekening';
   }
 
   TX_SELECTED_ACCOUNT = '';
@@ -19702,22 +20816,18 @@ function txUpdateTransferDirUI() {
   const dirChips = document.querySelectorAll('#txTransferDirChips .tx-chip');
 
   dirChips.forEach(chip => {
-    const isActive =
-      (chip.textContent.includes('Account → Account') && TX_TRANSFER_DIR === 'mm-to-mm') ||
-      (chip.textContent.includes('Account → Invest') && TX_TRANSFER_DIR === 'mm-to-invest') ||
-      (chip.textContent.includes('Invest → Account') && TX_TRANSFER_DIR === 'invest-to-mm');
-    chip.classList.toggle('active', isActive);
+    chip.classList.toggle('active', chip.dataset.dir === TX_TRANSFER_DIR);
   });
 
   if (TX_TRANSFER_DIR === 'mm-to-mm') {
-    if (accLabel) accLabel.textContent = 'From Account';
-    if (accToLabel) accToLabel.textContent = 'To Account';
+    if (accLabel) accLabel.textContent = 'Dari rekening';
+    if (accToLabel) accToLabel.textContent = 'Ke rekening';
   } else if (TX_TRANSFER_DIR === 'mm-to-invest') {
-    if (accLabel) accLabel.textContent = 'From Account';
-    if (accToLabel) accToLabel.textContent = 'To Platform (Invest)';
+    if (accLabel) accLabel.textContent = 'Dari rekening';
+    if (accToLabel) accToLabel.textContent = 'Ke platform investasi';
   } else if (TX_TRANSFER_DIR === 'invest-to-mm') {
-    if (accLabel) accLabel.textContent = 'From Platform (Invest)';
-    if (accToLabel) accToLabel.textContent = 'To Account';
+    if (accLabel) accLabel.textContent = 'Dari platform investasi';
+    if (accToLabel) accToLabel.textContent = 'Ke rekening';
   }
 }
 
@@ -19731,9 +20841,9 @@ function txUpdateDateDisplay() {
   const yesterday = localISODate(new Date(Date.now() - 86400000));
 
   if (val === today) {
-    labelEl.textContent = 'Today';
+    labelEl.textContent = 'Hari ini';
   } else if (val === yesterday) {
-    labelEl.textContent = 'Yesterday';
+    labelEl.textContent = 'Kemarin';
   } else {
     labelEl.textContent = '';
   }
@@ -19874,8 +20984,9 @@ function txRenderAccounts() {
     // From: investment platforms
     container.innerHTML = platforms.map(p => {
       const isActive = TX_SELECTED_ACCOUNT === p;
-      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#8b5cf6" onclick="txSelectAccount('${jsStr(p)}')">
-        <span>📈 ${escapeHtml(p)}</span>
+      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccount('${jsStr(p)}')">
+        <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+        <span>${escapeHtml(p)}</span>
       </button>`;
     }).join('');
   } else {
@@ -19894,8 +21005,9 @@ function txRenderAccounts() {
       // To: investment platforms
       containerTo.innerHTML = platforms.map(p => {
         const isActive = TX_SELECTED_ACCOUNT_TO === p;
-        return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#3b82f6" onclick="txSelectAccountTo('${jsStr(p)}')">
-          <span>📈 ${escapeHtml(p)}</span>
+        return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccountTo('${jsStr(p)}')">
+          <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+          <span>${escapeHtml(p)}</span>
         </button>`;
       }).join('');
     } else {
@@ -20010,22 +21122,22 @@ function txSubmit() {
 
   const btn = document.getElementById('txSaveBtn');
   btn.disabled = true;
-  btn.textContent = 'Saving...';
+  btn.textContent = 'Menyimpan…';
 
   google.script.run
     .withSuccessHandler(result => {
-      btn.disabled = false;
-      btn.textContent = 'Save Transaction';
       if (result && result.success) {
-        // Success animation
-        btn.textContent = '✓ Saved!';
-        btn.style.background = 'var(--success)';
+        // Stays disabled until the sheet closes, so a second tap cannot
+        // log the same expense twice.
+        btn.textContent = 'Tersimpan';
+        btn.classList.add('is-saved');
         // A short buzz confirms the save without the user having to read the
         // button — logging an expense is usually a glance, not a stare.
         if (navigator.vibrate) navigator.vibrate(12);
         setTimeout(() => {
-          btn.textContent = 'Save Transaction';
-          btn.style.background = '';
+          btn.disabled = false;
+          btn.classList.remove('is-saved');
+          btn.textContent = txSaveLabel();
           mmCloseActionSheet();
         }, 800);
 
@@ -20037,12 +21149,14 @@ function txSubmit() {
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
       } else {
+        btn.disabled = false;
+        btn.textContent = txSaveLabel();
         showToast('Gagal menyimpan.', 'error');
       }
     })
     .withFailureHandler(err => {
       btn.disabled = false;
-      btn.textContent = 'Save Transaction';
+      btn.textContent = txSaveLabel();
       showToast(err.message || 'Gagal.', 'error');
     })
     .mmAddTransaction(payload);
@@ -20901,6 +22015,540 @@ function mmAiErrorText(err) {
   if (err && err.network) return 'Tidak bisa terhubung ke DeepSeek. Periksa koneksi internet.';
   return (err && err.message) || 'Terjadi kesalahan. Coba lagi.';
 }
+</script>
+
+  <script>
+/* ============================================================
+   MONI — MoneyMate's mascot
+   A chubby lime coin with a savings sprout. One geometry, shared:
+   the web renders it as animated inline SVG, and
+   scripts/gen-moni-android.js turns the same layers into Android
+   vector drawables (widget, launcher icon, notification icon), so
+   the character looks identical everywhere.
+
+   Moni's mood is read from the month's real numbers (moniMood), so
+   the banner on Home and the home-screen widget say something true
+   about the money, not just "hello".
+   ============================================================ */
+var MONI_COLORS = {
+  ink: '#0A0A0A', body: '#C6F24E', shade: '#A9D63A', cheek: '#FF8FB1',
+  leaf: '#7BC74D', white: '#FFFFFF', drop: '#7CC8FF'
+};
+
+function moniEll(cx, cy, rx, ry) {
+  return 'M' + (cx - rx) + ' ' + cy + 'a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0Z';
+}
+
+/* Each layer: g (animation group), d (path), fill / stroke / sw / op.
+   'fx' fills use 'currentColor' so effects outside the body read on any
+   background (the generator maps it to a light ink for Android). */
+function moniLayers(mood) {
+  var C = MONI_COLORS, E = moniEll;
+  var armsUp = mood === 'party';
+  var L = [];
+  // arms (behind the body)
+  if (armsUp) {
+    L.push({ g: 'arms', d: E(17, 46, 6.5, 9), fill: C.body, stroke: C.ink, sw: 3 });
+    L.push({ g: 'arms', d: E(103, 46, 6.5, 9), fill: C.body, stroke: C.ink, sw: 3 });
+  } else {
+    L.push({ g: 'arms', d: E(17, 72, 6.5, 8.5), fill: C.body, stroke: C.ink, sw: 3 });
+    L.push({ g: 'arms', d: E(103, 72, 6.5, 8.5), fill: C.body, stroke: C.ink, sw: 3 });
+  }
+  // sprout
+  L.push({ g: 'sprout', d: 'M60 24C60 18 61 14 63 10', stroke: C.ink, sw: 3 });
+  L.push({ g: 'sprout', d: 'M63 12C68 4 78 4 82 8C78 14 70 16 63 12Z', fill: C.leaf, stroke: C.ink, sw: 2.5 });
+  L.push({ g: 'sprout', d: 'M61 14C56 8 48 8 45 11C49 16 55 17 61 14Z', fill: C.leaf, stroke: C.ink, sw: 2.5 });
+  // body
+  L.push({ g: 'body', d: 'M60 22C89 22 106 40 106 65C106 91 87 106 60 106C33 106 14 91 14 65C14 40 31 22 60 22Z', fill: C.body, stroke: C.ink, sw: 3.5 });
+  L.push({ g: 'body', d: 'M22 82C29 96 44 102 60 102C76 102 91 96 98 82C89 92 76 97 60 97C44 97 31 92 22 82Z', fill: C.shade });
+  L.push({ g: 'body', d: 'M30 50C33 40 41 32 51 29', stroke: C.white, sw: 4, op: 0.75 });
+  // cheeks
+  L.push({ g: 'body', d: E(36, 76, 6.5, 3.8), fill: C.cheek, op: 0.9 });
+  L.push({ g: 'body', d: E(84, 76, 6.5, 3.8), fill: C.cheek, op: 0.9 });
+
+  // eyes
+  var openEyes = function (small) {
+    var ry = small ? 7 : 8.5, rx = small ? 5.6 : 6.5;
+    L.push({ g: 'eyes', d: E(46, 61, rx, ry), fill: C.ink });
+    L.push({ g: 'eyes', d: E(74, 61, rx, ry), fill: C.ink });
+    L.push({ g: 'eyes', d: E(48.4, 57.6, 2.3, 2.3), fill: C.white });
+    L.push({ g: 'eyes', d: E(76.4, 57.6, 2.3, 2.3), fill: C.white });
+  };
+  var arcEyes = function (up) {
+    var q = up ? 53 : 66, y = up ? 63 : 60;
+    L.push({ g: 'face', d: 'M39 ' + y + 'Q46 ' + q + ' 53 ' + y, stroke: C.ink, sw: 3.5 });
+    L.push({ g: 'face', d: 'M67 ' + y + 'Q74 ' + q + ' 81 ' + y, stroke: C.ink, sw: 3.5 });
+  };
+  var sadBrows = function () {
+    L.push({ g: 'face', d: 'M38 50L51 45', stroke: C.ink, sw: 3 });
+    L.push({ g: 'face', d: 'M69 45L82 50', stroke: C.ink, sw: 3 });
+  };
+  var bigSmile = function (wide) {
+    var a = wide ? 46 : 49, b = wide ? 74 : 71, depth = wide ? 94 : 90;
+    L.push({ g: 'face', d: 'M' + a + ' 74Q60 ' + depth + ' ' + b + ' 74Q60 79 ' + a + ' 74Z', fill: C.ink, stroke: C.ink, sw: 2 });
+    L.push({ g: 'face', d: 'M54 82Q60 87 66 82Q60 79 54 82Z', fill: C.cheek });
+  };
+  var sparkle = function (x, y, s) {
+    L.push({ g: 'fx', d: 'M' + x + ' ' + (y - 6 * s) + 'L' + (x + 2 * s) + ' ' + (y - 2 * s) + 'L' + (x + 6 * s) + ' ' + y + 'L' + (x + 2 * s) + ' ' + (y + 2 * s) + 'L' + x + ' ' + (y + 6 * s) + 'L' + (x - 2 * s) + ' ' + (y + 2 * s) + 'L' + (x - 6 * s) + ' ' + y + 'L' + (x - 2 * s) + ' ' + (y - 2 * s) + 'Z', fill: 'currentColor' });
+  };
+
+  switch (mood) {
+    case 'happy':
+      arcEyes(true); bigSmile(false); sparkle(101, 28, 1); sparkle(19, 34, 0.7);
+      break;
+    case 'party':
+      arcEyes(true); bigSmile(true); sparkle(104, 22, 1.1); sparkle(14, 26, 0.9); sparkle(92, 10, 0.6);
+      break;
+    case 'worried':
+      openEyes(true); sadBrows();
+      L.push({ g: 'face', d: 'M50 82Q55 78 60 82Q65 86 70 82', stroke: C.ink, sw: 3.2 });
+      L.push({ g: 'fx', d: 'M94 36C94 36 88 44 88 48A6 6 0 0 0 100 48C100 44 94 36 94 36Z', fill: C.drop, stroke: C.ink, sw: 2 });
+      break;
+    case 'broke':
+      openEyes(true); sadBrows();
+      L.push({ g: 'face', d: 'M51 85Q60 75 69 85', stroke: C.ink, sw: 3.2 });
+      L.push({ g: 'face', d: 'M40 70C40 70 36 76 36 79A4 4 0 0 0 44 79C44 76 40 70 40 70Z', fill: C.drop, stroke: C.ink, sw: 1.8 });
+      break;
+    case 'sleepy':
+      arcEyes(false);
+      L.push({ g: 'face', d: E(60, 81, 3.6, 4.2), fill: C.ink });
+      L.push({ g: 'fx', d: 'M86 22H96L86 32H96', stroke: 'currentColor', sw: 2.6 });
+      L.push({ g: 'fx', d: 'M100 8H107L100 15H107', stroke: 'currentColor', sw: 2.2 });
+      break;
+    default: // chill
+      openEyes(false);
+      L.push({ g: 'face', d: 'M52 77Q60 84 68 77', stroke: C.ink, sw: 3.2 });
+  }
+  return L;
+}
+
+var MONI_MOODS = ['happy', 'chill', 'worried', 'broke', 'sleepy', 'party'];
+
+function moniSVG(mood, opts) {
+  opts = opts || {};
+  var layers = moniLayers(MONI_MOODS.indexOf(mood) >= 0 ? mood : 'chill');
+  var out = '', open = null;
+  layers.forEach(function (l) {
+    if (l.g !== open) {
+      if (open) out += '</g>';
+      out += '<g class="moni-' + l.g + '">';
+      open = l.g;
+    }
+    out += '<path d="' + l.d + '" fill="' + (l.fill || 'none') + '"' +
+      (l.stroke ? ' stroke="' + l.stroke + '" stroke-width="' + l.sw + '" stroke-linecap="round" stroke-linejoin="round"' : '') +
+      (l.op ? ' opacity="' + l.op + '"' : '') + '/>';
+  });
+  if (open) out += '</g>';
+  var label = opts.label ? ' role="img" aria-label="' + opts.label + '"' : ' aria-hidden="true"';
+  return '<svg class="moni moni-' + mood + (opts.cls ? ' ' + opts.cls : '') + '" viewBox="0 0 120 120"' + label + '>' +
+    (opts.shadow === false ? '' : '<ellipse class="moni-shadow" cx="60" cy="114" rx="30" ry="4.5"/>') +
+    '<g class="moni-bob">' + out + '</g></svg>';
+}
+
+/* ---------- Mood from the money ---------- */
+function moniStreak(txs) {
+  // Consecutive days with at least one entry, ending today (or yesterday,
+  // so the streak isn't "lost" before the user has had a chance today).
+  var days = {};
+  (txs || []).forEach(function (t) { if (t && t.date) days[t.date] = 1; });
+  var d = new Date();
+  var iso = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  if (!days[iso(d)]) d.setDate(d.getDate() - 1);
+  var n = 0;
+  while (days[iso(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function moniState(data) {
+  var fmtS = typeof mmFormatIDRShort === 'function' ? mmFormatIDRShort : function (v) { return 'Rp ' + Math.round(v).toLocaleString('id-ID'); };
+  var today = typeof localISODate === 'function' ? localISODate() : new Date().toISOString().slice(0, 10);
+  var txs = (data && data.monthTransactions) || [];
+  var todays = txs.filter(function (t) { return t.date === today; });
+  var incomeToday = todays.filter(function (t) { return t.type === 'Income'; }).reduce(function (s, t) { return s + (t.amount || 0); }, 0);
+  var loggedToday = todays.length > 0;
+  var hour = new Date().getHours();
+  var a = (data && typeof mmAllowance === 'function') ? mmAllowance(data) : null;
+  var left = a ? a.todayBudget - a.spentToday : 0;
+  var bp = a && a.spendTarget > 0 ? a.spendSpent / a.spendTarget : null;
+  var tp = a ? a.ctx.day / a.ctx.daysInMonth : 0;
+  var streak = moniStreak(txs);
+
+  var s = { mood: 'chill', title: '', sub: '', cta: null, loggedToday: loggedToday, streak: streak, left: left, allowance: a };
+  if (!data) {
+    s.title = 'Halo, aku Moni!'; s.sub = 'Lagi ngumpulin data keuanganmu…';
+    return s;
+  }
+  if (a && a.balance <= 0) {
+    s.mood = 'broke'; s.title = 'Saldo lagi kering kerontang';
+    s.sub = 'Catat pemasukan biar aku bisa hitung jatah harianmu.'; s.cta = 'income';
+  } else if (incomeToday > 0) {
+    s.mood = 'party'; s.title = 'Cuan masuk, mantap!';
+    s.sub = '+' + fmtS(incomeToday) + ' hari ini. Sisihkan dulu sebelum checkout ya.';
+  } else if ((bp !== null && bp > 1) || (a && a.todayBudget > 0 && left < 0)) {
+    s.mood = 'worried';
+    s.title = left < 0 ? 'Jajan hari ini kebablasan' : 'Budget belanja jebol';
+    s.sub = left < 0 ? 'Lewat ' + fmtS(-left) + ' dari jatah. Besok kita rem bareng ya.' : 'Belanja sudah ' + Math.round(bp * 100) + '% dari budget bulan ini.';
+  } else if (bp !== null && bp > tp + 0.08) {
+    s.mood = 'worried'; s.title = 'Pelan-pelan, jajannya ngebut';
+    s.sub = 'Budget terpakai ' + Math.round(bp * 100) + '%, bulan baru jalan ' + Math.round(tp * 100) + '%.';
+  } else if (!loggedToday && hour >= 17) {
+    s.mood = 'sleepy'; s.title = 'Hari ini belum nyatet apa-apa';
+    s.sub = 'Ada jajan yang kelewat? Catat sebelum lupa.'; s.cta = 'expense';
+  } else if (a && left >= 0 && a.todayBudget > 0) {
+    s.mood = (bp !== null && bp < tp - 0.08) ? 'happy' : 'chill';
+    s.title = s.mood === 'happy' ? 'Dompet aman, bestie!' : 'Santai, semua terkendali';
+    s.sub = 'Masih bisa jajan ' + fmtS(left) + ' hari ini.';
+  } else {
+    s.title = 'Santai, semua terkendali';
+    s.sub = loggedToday ? 'Catatan hari ini sudah masuk. Good job.' : 'Jangan lupa catat transaksi hari ini ya.';
+    if (!loggedToday) s.cta = 'expense';
+  }
+  return s;
+}
+
+var MONI_TAPS = {
+  happy: ['Hemat itu keren, no debat.', 'Aku bangga sama kamu!', 'Tabungan naik, mood naik.'],
+  chill: ['Halo! Aku Moni, penjaga dompetmu.', 'Catat kecil-kecil, hasilnya gede.', 'Tap Catat kalau habis jajan ya.'],
+  worried: ['Checkout-nya ditahan dulu ya...', 'Dompetku deg-degan nih.', 'Masak sendiri hari ini? Hehe.'],
+  broke: ['Tanggal tua vibes...', 'Puasa jajan dulu, bestie.', 'Semangat, gajian pasti datang!'],
+  sleepy: ['Zzz... eh, udah nyatet belum?', 'Aku ngantuk, tapi catatanmu kosong.', 'Satu catatan dulu, baru tidur.'],
+  party: ['Cuan! Cuan! Cuan!', 'Jangan lupa nabung dulu ya!', 'Traktir aku dong. Bercanda.']
+};
+
+/* ---------- Home banner ---------- */
+var MONI_LAST = null;
+function moniRenderBanner(data) {
+  var box = document.getElementById('moniBanner');
+  if (!box) return null;
+  var s = moniState(data);
+  MONI_LAST = s;
+  var cta = s.cta
+    ? '<button type="button" class="moni-cta" onclick="mmShowActionSheet(\'' + s.cta + '\')">' +
+      (typeof lucideIconSvg === 'function' ? lucideIconSvg('plus', 16) : '+') +
+      '<span>' + (s.cta === 'income' ? 'Catat pemasukan' : 'Catat sekarang') + '</span></button>'
+    : '';
+  var streak = s.streak > 0
+    ? '<span class="moni-streak">' + (typeof lucideIconSvg === 'function' ? lucideIconSvg('flame', 14) : '') +
+      '<span>Streak ' + s.streak + ' hari</span></span>'
+    : '<span class="moni-streak is-off"><span>Mulai streak hari ini</span></span>';
+  box.className = 'moni-banner is-' + s.mood;
+  box.innerHTML =
+    '<div class="moni-banner-text">' + streak +
+      '<p class="moni-title">' + escapeHtmlSafe(s.title) + '</p>' +
+      '<p class="moni-sub">' + escapeHtmlSafe(s.sub) + '</p>' + cta +
+    '</div>' +
+    '<button type="button" class="moni-stage" onclick="moniPoke(this)" aria-label="Moni, maskot MoneyMate. Ketuk untuk menyapa">' +
+      moniSVG(s.mood) + '<span class="moni-bubble" role="status" aria-live="polite"></span>' +
+    '</button>';
+  return s;
+}
+
+function escapeHtmlSafe(s) {
+  return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+}
+
+/* Lines for the Investment target banner (same Moni, portfolio talk). */
+var MONI_TAPS_INVEST = {
+  happy: ['Portofolio hijau, mantap!', 'Konsisten setor, biar bunganya berbunga.', 'Cek alokasi sebulan sekali cukup.'],
+  chill: ['Pelan-pelan asal rutin.', 'Investasi itu maraton, bukan sprint.', 'Catat setoran pertamamu yuk.'],
+  worried: ['Pasar lagi merah, tarik napas dulu.', 'Turun sementara itu biasa.', 'Tetap ikuti rencanamu ya.'],
+  broke: ['Aduh, merah banget...', 'Fokus ke tujuan jangka panjang.', 'Tenang, aku temenin.'],
+  party: ['Cuan! Cuan! Cuan!', 'Target makin dekat!', 'Traktir aku dong. Bercanda.']
+};
+
+var MONI_TAP_I = 0;
+function moniPoke(stage) {
+  var invest = stage.dataset && stage.dataset.moni === 'invest';
+  var mood = (stage.dataset && stage.dataset.mood) || (MONI_LAST && MONI_LAST.mood) || 'chill';
+  var taps = invest ? MONI_TAPS_INVEST : MONI_TAPS;
+  var list = taps[mood] || taps.chill || MONI_TAPS.chill;
+  var bubble = stage.querySelector('.moni-bubble');
+  if (bubble) {
+    bubble.textContent = list[MONI_TAP_I++ % list.length];
+    bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
+    clearTimeout(stage._t);
+    stage._t = setTimeout(function () { bubble.classList.remove('show'); }, 2600);
+  }
+  var svg = stage.querySelector('.moni');
+  if (svg) { svg.classList.remove('poke'); void svg.offsetWidth; svg.classList.add('poke'); }
+  if (window.MM_NATIVE && MM_NATIVE.haptic) MM_NATIVE.haptic('light');
+}
+
+/* Small Moni faces elsewhere in the app (AI bubble). */
+function moniDecorate() {
+  var fab = document.getElementById('aiFab');
+  if (fab && !fab.querySelector('.moni')) {
+    var open = fab.querySelector('.ai-fab-open');
+    if (open) open.outerHTML = moniSVG('chill', { cls: 'ai-fab-open moni-mini', shadow: false });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moniDecorate); else moniDecorate();
+</script>
+
+  <script>
+/* ============================================================
+   NATIVE BRIDGE (Android app via Capacitor)
+   Runs in the browser too, where every native call is a no-op.
+
+   - Daily reminder: local notifications for the next 14 days at the
+     chosen time. Today's is skipped once something was logged today,
+     so the nudge only comes when it is needed. Rescheduled every time
+     the dashboard loads (app open, after saving a transaction).
+   - Widget: the dashboard's numbers + Moni's mood are handed to the
+     native MoneyWidget plugin, which redraws the home-screen widget.
+   - Deep links: moneymate://add/expense|income|transfer (widget button,
+     notification action) open the matching entry sheet.
+   - Android back button closes the top sheet, then goes Home, then
+     sends the app to the background.
+   ============================================================ */
+(function () {
+  var Cap = window.Capacitor;
+  var isNative = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+  var P = (isNative && Cap.Plugins) || {};
+  var REM_KEY = 'mm_reminder_v1';
+  var REM_IDS = []; for (var i = 0; i < 14; i++) REM_IDS.push(7001 + i);
+  var CHANNEL = 'mm-reminder';
+
+  function store() { return (typeof safeStorage !== 'undefined') ? safeStorage : { getItem: function () { return null; }, setItem: function () {} }; }
+  function getPrefs() {
+    var def = { on: true, hour: 20, minute: 0 };
+    try { var p = JSON.parse(store().getItem(REM_KEY) || 'null'); return p ? Object.assign(def, p) : def; } catch (e) { return def; }
+  }
+  function setPrefs(p) { store().setItem(REM_KEY, JSON.stringify(p)); }
+
+  var QUIPS = [
+    ['Moni nanya nih', 'Hari ini jajan apa aja? Catat dulu, 10 detik doang.'],
+    ['Streak-mu nungguin', 'Satu catatan hari ini biar streak-nya nggak putus.'],
+    ['Dompet check!', 'Ada pengeluaran yang belum dicatat? Gas sebelum lupa.'],
+    ['Psst, bestie', 'Kopi tadi pagi udah dicatat belum? Hehe.'],
+    ['Waktunya rekap', 'Catat transaksi hari ini, biar jatah besok akurat.'],
+    ['Moni kangen', 'Belum ada catatan hari ini. Mampir bentar yuk.'],
+    ['Self-care finansial', 'Tutup hari dengan catatan rapi. Kamu bisa!']
+  ];
+
+  var lastState = null;
+
+  async function ensureChannel() {
+    if (!P.LocalNotifications) return;
+    try {
+      await P.LocalNotifications.createChannel({
+        id: CHANNEL, name: 'Pengingat harian', description: 'Pengingat untuk mencatat transaksi',
+        importance: 4, visibility: 1, vibration: true, lights: true, lightColor: '#C6F24E'
+      });
+      await P.LocalNotifications.registerActionTypes({
+        types: [{ id: 'MM_REMIND', actions: [{ id: 'log', title: 'Catat sekarang', foreground: true }] }]
+      });
+    } catch (e) { console.warn('[native] channel', e); }
+  }
+
+  async function hasPermission(ask) {
+    if (!P.LocalNotifications) return false;
+    try {
+      var s = await P.LocalNotifications.checkPermissions();
+      if (s.display === 'granted') return true;
+      if (!ask) return false;
+      var r = await P.LocalNotifications.requestPermissions();
+      return r.display === 'granted';
+    } catch (e) { return false; }
+  }
+
+  async function scheduleReminders(opts) {
+    opts = opts || {};
+    if (!P.LocalNotifications) return { ok: false, reason: 'web' };
+    try { await P.LocalNotifications.cancel({ notifications: REM_IDS.map(function (id) { return { id: id }; }) }); } catch (e) {}
+    var prefs = getPrefs();
+    if (!prefs.on) return { ok: true, count: 0 };
+    if (!(await hasPermission(!!opts.ask))) return { ok: false, reason: 'permission' };
+    await ensureChannel();
+
+    var loggedToday = lastState ? lastState.loggedToday : false;
+    var now = new Date();
+    var list = [];
+    for (var d = 0; d < 14; d++) {
+      var at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, prefs.hour, prefs.minute, 0);
+      if (at <= now) continue;
+      if (d === 0 && loggedToday) continue;
+      var q = QUIPS[(at.getDate() + d) % QUIPS.length];
+      var body = q[1];
+      if (d === 0 && lastState && lastState.allowance && lastState.left > 0 && typeof mmFormatIDRShort === 'function') {
+        body = 'Jatah hari ini masih ' + mmFormatIDRShort(lastState.left) + '. ' + body;
+      }
+      list.push({
+        id: REM_IDS[d], title: q[0], body: body,
+        channelId: CHANNEL, actionTypeId: 'MM_REMIND',
+        smallIcon: 'ic_stat_moni', iconColor: '#C6F24E',
+        // Inexact on purpose: exact alarms need a special permission on
+        // Android 14+, and asking for it opens a settings screen mid-launch.
+        isExactNotification: false,
+        schedule: { at: at, allowWhileIdle: true },
+        extra: { route: 'add/expense' }
+      });
+    }
+    if (list.length) await P.LocalNotifications.schedule({ notifications: list });
+    return { ok: true, count: list.length };
+  }
+
+  async function testReminder() {
+    if (!P.LocalNotifications) { if (typeof showToast === 'function') showToast('Notifikasi hanya ada di aplikasi Android.', 'info'); return; }
+    if (!(await hasPermission(true))) { if (typeof showToast === 'function') showToast('Izin notifikasi ditolak. Aktifkan di Pengaturan HP.', 'error'); return; }
+    await ensureChannel();
+    await P.LocalNotifications.schedule({ notifications: [{
+      id: 7100, title: 'Halo dari Moni!', body: 'Begini pengingat harianmu nanti. Tap "Catat sekarang" buat langsung nyatet.',
+      channelId: CHANNEL, actionTypeId: 'MM_REMIND', smallIcon: 'ic_stat_moni', iconColor: '#C6F24E',
+      isExactNotification: false, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, extra: { route: 'add/expense' }
+    }] });
+    if (typeof showToast === 'function') showToast('Notifikasi tes muncul dalam 3 detik.', 'success');
+  }
+
+  /* ---------- Widget ---------- */
+  function pushWidget(data, s) {
+    if (!P.MoneyWidget || !data) return;
+    var fmt = typeof mmFormatIDRShort === 'function' ? mmFormatIDRShort : function (v) { return 'Rp ' + Math.round(v); };
+    var a = s && s.allowance;
+    var hidden = typeof AMOUNTS_HIDDEN !== 'undefined' && AMOUNTS_HIDDEN;
+    var leftLabel = 'Jatah hari ini', leftValue = '–';
+    if (a) {
+      if (a.balance <= 0) { leftValue = 'Saldo habis'; }
+      else if (a.todayBudget <= 0) { leftValue = 'Budget habis'; }
+      else if (s.left >= 0) { leftLabel = 'Sisa jatah hari ini'; leftValue = fmt(s.left); }
+      else { leftLabel = 'Lewat jatah hari ini'; leftValue = '−' + fmt(-s.left); }
+    }
+    var pct = a && a.spendTarget > 0 ? Math.round(a.spendSpent / a.spendTarget * 100) : -1;
+    var now = new Date();
+    var payload = {
+      mood: s ? s.mood : 'chill',
+      title: s ? s.title : 'MoneyMate',
+      sub: s ? s.sub : '',
+      leftLabel: leftLabel,
+      leftValue: hidden ? '••••••' : leftValue,
+      monthOut: hidden ? '••••' : fmt(data.totalExpense || 0),
+      budgetPct: pct,
+      streak: s ? s.streak : 0,
+      loggedToday: s ? s.loggedToday : false,
+      date: typeof localISODate === 'function' ? localISODate() : now.toISOString().slice(0, 10),
+      updatedAt: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
+    };
+    P.MoneyWidget.update({ data: JSON.stringify(payload) }).catch(function (e) { console.warn('[native] widget', e); });
+  }
+
+  /* ---------- Routing (widget button, notification action) ---------- */
+  function route(url) {
+    if (!url) return;
+    var m = String(url).match(/add\/(expense|income|transfer)/);
+    if (!m) return;
+    var type = m[1], tries = 0;
+    (function go() {
+      var ready = window.supabaseConnected && typeof mmShowActionSheet === 'function' &&
+        !(document.getElementById('authGate') && !document.getElementById('authGate').classList.contains('hidden'));
+      if (ready) {
+        if (typeof mmShowPage === 'function') mmShowPage('mmDashboardPage');
+        mmShowActionSheet(type);
+      } else if (tries++ < 40) setTimeout(go, 250);
+    })();
+  }
+
+  /* ---------- Back button ---------- */
+  var OVERLAYS = [
+    ['#mmAiSheet:not(.hidden)', function () { mmToggleAiChat(); }],
+    ['#mmSearchSheet:not(.hidden)', function () { mmCloseSearch(); }],
+    ['#mmTxDetailSheet:not(.hidden)', function () { mmCloseTxDetailDirect(); }],
+    ['#mmCategoryDetailSheet:not(.hidden)', function (el) { fxClose(el); }],
+    ['#mmActionSheet:not(.hidden)', function () { mmCloseActionSheet(); }],
+    ['.modal-backdrop:not(.hidden)', function (el) { closeModal(el.id); }],
+    ['.action-sheet-backdrop:not(.hidden)', function (el) { fxClose(el); }],
+    ['#edMobileDrawer:not(.hidden)', function () { toggleMobileNavDrawer(false); }]
+  ];
+  function onBack() {
+    for (var i = 0; i < OVERLAYS.length; i++) {
+      var el = document.querySelector(OVERLAYS[i][0]);
+      if (el) { try { OVERLAYS[i][1](el); } catch (e) { el.classList.add('hidden'); } return; }
+    }
+    var home = document.getElementById('mmDashboardPage');
+    var inMoney = !document.body.classList.contains('ws-invest');
+    if (inMoney && home && !home.classList.contains('active-page') && typeof mmShowPage === 'function') { mmShowPage('mmDashboardPage'); return; }
+    if (!inMoney && typeof switchWorkspace === 'function') { switchWorkspace(); return; }
+    if (P.App) P.App.minimizeApp();
+  }
+
+  /* ---------- Settings section ---------- */
+  function renderSettings() {
+    var box = document.getElementById('mmSetReminderBody');
+    if (!box) return;
+    var p = getPrefs();
+    var hh = String(p.hour).padStart(2, '0'), mm = String(p.minute).padStart(2, '0');
+    box.innerHTML =
+      '<div class="nt-row"><div class="nt-row-text"><strong>Pengingat harian</strong><span>Moni ngingetin kalau hari itu belum ada catatan</span></div>' +
+        '<label class="nt-switch"><input type="checkbox" id="ntOn" ' + (p.on ? 'checked' : '') + ' aria-label="Aktifkan pengingat harian"><span></span></label></div>' +
+      '<div class="nt-row"><div class="nt-row-text"><strong>Jam pengingat</strong><span>Setiap hari, di jam ini</span></div>' +
+        '<input type="time" class="nt-time" id="ntTime" value="' + hh + ':' + mm + '" aria-label="Jam pengingat"></div>' +
+      '<div class="nt-row"><div class="nt-row-text"><strong>Coba notifikasinya</strong><span>Kirim satu notifikasi contoh sekarang</span></div>' +
+        '<button type="button" class="nt-btn" id="ntTest">Tes</button></div>' +
+      '<div class="nt-preview">' + (typeof moniSVG === 'function' ? moniSVG('happy', { shadow: false }) : '') +
+        '<p><strong>Widget layar utama</strong>Tahan layar utama HP → Widget → MoneyMate. Widget menampilkan jatah hari ini, total keluar bulan ini, dan mood Moni.</p></div>' +
+      (isNative ? '' : '<p class="nt-note">Pengingat dan widget aktif di aplikasi Android MoneyMate. Di browser, pengaturan ini disimpan saja.</p>');
+    var on = document.getElementById('ntOn'), time = document.getElementById('ntTime'), test = document.getElementById('ntTest');
+    on.onchange = async function () {
+      var q = getPrefs(); q.on = on.checked; setPrefs(q);
+      var r = await scheduleReminders({ ask: true });
+      if (typeof showToast === 'function') {
+        if (!q.on) showToast('Pengingat dimatikan.', 'info');
+        else if (r.ok) showToast('Pengingat aktif tiap jam ' + String(q.hour).padStart(2, '0') + ':' + String(q.minute).padStart(2, '0') + '.', 'success');
+        else if (r.reason === 'permission') showToast('Izinkan notifikasi supaya Moni bisa ngingetin.', 'error');
+      }
+    };
+    time.onchange = async function () {
+      var parts = (time.value || '20:00').split(':');
+      var q = getPrefs(); q.hour = +parts[0] || 0; q.minute = +parts[1] || 0; setPrefs(q);
+      var r = await scheduleReminders({ ask: true });
+      if (typeof showToast === 'function' && r.ok) showToast('Pengingat dipindah ke jam ' + time.value + '.', 'success');
+    };
+    test.onclick = testReminder;
+  }
+
+  /* ---------- Boot ---------- */
+  async function boot() {
+    if (isNative) document.body.classList.add('is-native');
+    renderSettings();
+    if (!isNative) return;
+    try { if (P.StatusBar) { await P.StatusBar.setStyle({ style: 'DARK' }); } } catch (e) {}
+    if (P.App) {
+      P.App.addListener('backButton', onBack);
+      P.App.addListener('appUrlOpen', function (e) { route(e && e.url); });
+      P.App.addListener('resume', function () { if (typeof mmLoadDashboard === 'function' && window.supabaseConnected) mmLoadDashboard(true); });
+      try { var launch = await P.App.getLaunchUrl(); if (launch && launch.url) route(launch.url); } catch (e) {}
+    }
+    if (P.LocalNotifications) {
+      P.LocalNotifications.addListener('localNotificationActionPerformed', function (ev) {
+        var r = ev && ev.notification && ev.notification.extra && ev.notification.extra.route;
+        route('moneymate://' + (r || 'add/expense'));
+      });
+    }
+    // Schedule on every launch, even offline or before the data arrives
+    // (the dashboard reschedules with today's numbers once it loads).
+    // First run only: ask for the permission so the 20:00 default can fire.
+    var firstRun = !store().getItem('mm_notif_asked');
+    if (firstRun) store().setItem('mm_notif_asked', '1');
+    await scheduleReminders({ ask: firstRun });
+  }
+
+  window.MM_NATIVE = {
+    isNative: isNative,
+    onDashboard: function (data, state) {
+      lastState = state || null;
+      if (!isNative) return;
+      pushWidget(data, state);
+      scheduleReminders({ ask: false });
+    },
+    haptic: function (kind) {
+      if (P.Haptics) P.Haptics.impact({ style: kind === 'heavy' ? 'HEAVY' : kind === 'medium' ? 'MEDIUM' : 'LIGHT' }).catch(function () {});
+    },
+    scheduleReminders: scheduleReminders,
+    testReminder: testReminder,
+    renderSettings: renderSettings
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
 </script>
 
 </body>
