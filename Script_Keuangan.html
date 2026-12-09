@@ -424,6 +424,12 @@ function mmRenderDashboard(data) {
   mmRenderChart();
   mmRenderDashboardTransactions();
   mmRenderBudgetPage();
+  // Moni's banner, the home-screen widget and tonight's reminder all read
+  // the same freshly loaded numbers.
+  if (typeof moniRenderBanner === 'function') {
+    const moni = moniRenderBanner(data);
+    if (window.MM_NATIVE && MM_NATIVE.onDashboard) MM_NATIVE.onDashboard(data, moni);
+  }
   if (document.getElementById('mmAccountsPage') && document.getElementById('mmAccountsPage').classList.contains('active-page')) {
     mmRenderAccountsPage();
   }
@@ -918,17 +924,17 @@ function mmRenderSparkline(data) {
 
   svg.innerHTML =
     '<defs><linearGradient id="mmSparkFill" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0" stop-color="rgba(0,184,138,0.22)"/>' +
-      '<stop offset="1" stop-color="rgba(0,184,138,0)"/>' +
+      '<stop offset="0" stop-color="rgba(198,242,78,0.22)"/>' +
+      '<stop offset="1" stop-color="rgba(198,242,78,0)"/>' +
     '</linearGradient></defs>' +
     '<path class="lx-trend-area" d="' + line + ` L${last[0].toFixed(1)} ${h} L${xy[0][0].toFixed(1)} ${h} Z" fill="url(#mmSparkFill)"/>` +
-    '<path class="lx-trend-line" pathLength="1" d="' + line + '" fill="none" stroke="#00B88A" stroke-width="2.2" ' +
+    '<path class="lx-trend-line" pathLength="1" d="' + line + '" fill="none" stroke="#C6F24E" stroke-width="2.2" ' +
       'stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
     // End marker: a zero-length round-capped stroke stays a true circle even
     // though the SVG stretches (preserveAspectRatio="none"); a <circle> would
     // squash into an ellipse on wide screens.
-    `<path class="lx-trend-dot-ring" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#090F12" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
-    `<path class="lx-trend-dot-core" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#00B88A" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    `<path class="lx-trend-dot-ring" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#0A0A0A" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` +
+    `<path class="lx-trend-dot-core" d="M${last[0].toFixed(1)} ${last[1].toFixed(1)}h0.01" stroke="#C6F24E" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
 
   // Remove any obsolete absolute dot that might have floated outside the chart
   if (wrap) {
@@ -1194,7 +1200,7 @@ function mmShowBudgetDetail() {
 
   if (!cards.length) {
     content.innerHTML = '<h3 class="sheet-title">Monthly Budget</h3><p class="sheet-desc">Belum ada data alokasi. Atur di Settings → Budget Split.</p>';
-    sheet.classList.remove('hidden');
+    fxOpen(sheet);
     return;
   }
 
@@ -1203,7 +1209,7 @@ function mmShowBudgetDetail() {
     + mmBudgetSummaryHtml(t)
     + '<div class="lx-budget-rows">' + cards.map(c => mmBudgetRowHtml(c, true)).join('') + '</div>'
     + mmBudgetBasisHtml();
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 }
 
 function mmBreakdownEntries(type, txs) {
@@ -1362,27 +1368,40 @@ function mmDayLabel(dateStr) {
 function mmShowTxDetail(rowNumber, type, account, accountTo, category, subcategory, amount, notes, date) {
   const sheet = document.getElementById('mmTxDetailSheet');
   const content = document.getElementById('mmTxDetailContent');
-  
-  const prefix = type === 'Income' ? '+' : type === 'Expense' ? '-' : '';
-  const color = type === 'Income' ? 'var(--success)' : type === 'Expense' ? 'var(--error)' : '#60a5fa';
-  
-  let details = `<p style="font-size:12px;color:var(--text-muted);margin:4px 0;">${mmFormatDate(date)} · ${escapeHtml(account)}`;
-  if (type === 'Transfer' && accountTo) details += ` → ${escapeHtml(accountTo)}`;
-  if (category) details += ` · ${escapeHtml(category)}`;
-  if (subcategory) details += ` / ${escapeHtml(subcategory)}`;
-  details += `</p>`;
-  
+
+  // A receipt, not a form: what it was, how much, then the facts in rows.
+  const kind = type === 'Income' ? 'income' : type === 'Expense' ? 'expense' : 'transfer';
+  const KIND = {
+    income: { label: 'Pemasukan', icon: 'arrow-down-right', sign: '+' },
+    expense: { label: 'Pengeluaran', icon: 'arrow-up-right', sign: '-' },
+    transfer: { label: 'Transfer', icon: 'arrow-right-left', sign: '' }
+  }[kind];
+
+  const rows = [['Tanggal', mmFormatDate(date)]];
+  if (type === 'Transfer') {
+    rows.push(['Dari', account]);
+    if (accountTo) rows.push(['Ke', accountTo]);
+  } else {
+    rows.push(['Rekening', account]);
+  }
+  if (category) rows.push(['Kategori', subcategory ? category + ' · ' + subcategory : category]);
+
   content.innerHTML = `
-    <h3 class="sheet-title">${type}</h3>
-    <p style="font-size:22px;font-weight:800;color:${color};margin:8px 0;font-variant-numeric:tabular-nums;">${prefix}${mmFormatIDR(amount)}</p>
-    ${details}
-    ${notes ? `<p style="font-size:13px;color:var(--text);margin:8px 0;">${escapeHtml(notes)}</p>` : ''}
-    <button class="btn-primary btn-full" style="margin-top:16px;" onclick="mmShowEditTx(${rowNumber}, '${jsStr(type)}', '${jsStr(account)}', '${jsStr(accountTo || '')}', '${jsStr(category || '')}', '${jsStr(subcategory || '')}', ${amount}, '${jsStr(notes || '')}', '${jsStr(date || '')}')">Edit Transaction</button>
-    <button class="btn-primary btn-full" style="background:var(--error);box-shadow:0 4px 16px rgba(239,68,68,0.25);margin-top:8px;" onclick="mmDeleteTxFromDetail(${rowNumber})">Delete Transaction</button>
-    <button class="btn-ghost btn-full" style="margin-top:8px;" onclick="mmCloseTxDetailDirect()">Cancel</button>
+    <div class="txd">
+      <h3 class="txd-type is-${kind}">${lucideIconSvg(KIND.icon, 16)}<span>${KIND.label}</span></h3>
+      <p class="txd-amount is-${kind}">${KIND.sign}${mmFormatIDR(amount)}</p>
+      ${notes ? `<p class="txd-note">${escapeHtml(notes)}</p>` : ''}
+      <dl class="txd-meta">
+        ${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v || '–')}</dd></div>`).join('')}
+      </dl>
+      <div class="txd-actions">
+        <button type="button" class="txd-btn is-delete" onclick="mmDeleteTxFromDetail(${rowNumber})">${lucideIconSvg('trash', 18)}<span>Hapus</span></button>
+        <button type="button" class="txd-btn is-edit" onclick="mmShowEditTx(${rowNumber}, '${jsStr(type)}', '${jsStr(account)}', '${jsStr(accountTo || '')}', '${jsStr(category || '')}', '${jsStr(subcategory || '')}', ${amount}, '${jsStr(notes || '')}', '${jsStr(date || '')}')">${lucideIconSvg('pencil', 18)}<span>Ubah transaksi</span></button>
+      </div>
+    </div>
   `;
-  
-  sheet.classList.remove('hidden');
+
+  fxOpen(sheet);
 }
 
 function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory, amount, notes, date) {
@@ -1401,7 +1420,7 @@ function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory
   let extraFields = '';
   if (type === 'Transfer') {
     extraFields = `
-      <label class="form-label">To Account <select name="accountTo" class="form-input"><option value="">Select...</option>${accountToOpts}</select></label>`;
+      <label class="form-label">Ke rekening <select name="accountTo" class="form-input"><option value="">Pilih…</option>${accountToOpts}</select></label>`;
   } else {
     const allocCats = MM_ALLOCATION.map(a => a.category);
     const catOpts = allocCats.map(c => {
@@ -1409,20 +1428,22 @@ function mmShowEditTx(rowNumber, type, account, accountTo, category, subcategory
       return `<option value="${escapeHtml(c)}" ${sel}>${escapeHtml(c)}</option>`;
     }).join('');
     extraFields = `
-      <label class="form-label">Category <select name="category" class="form-input"><option value="">None</option>${catOpts}</select></label>
-      <label class="form-label">Subcategory <input type="text" name="subcategory" class="form-input" value="${escapeHtml(subcategory)}" placeholder="Optional"></label>`;
+      <label class="form-label">Kategori <select name="category" class="form-input"><option value="">Tanpa kategori</option>${catOpts}</select></label>
+      <label class="form-label">Subkategori <input type="text" name="subcategory" class="form-input" value="${escapeHtml(subcategory)}" placeholder="Opsional"></label>`;
   }
 
   content.innerHTML = `
-    <h3 class="sheet-title">Edit ${type}</h3>
-    <form id="mmEditTxForm" class="form-stack" style="margin-top:12px;" onsubmit="mmSubmitEditTx(event, ${rowNumber}, '${escapeHtml(type)}')">
-      <label class="form-label">Date <input type="date" name="date" class="form-input" value="${date}" required></label>
-      <label class="form-label">Account <select name="account" class="form-input" required><option value="">Select...</option>${accountOpts}</select></label>
+    <h3 class="sheet-title">Ubah transaksi</h3>
+    <form id="mmEditTxForm" class="form-stack txd-form" onsubmit="mmSubmitEditTx(event, ${rowNumber}, '${escapeHtml(type)}')">
+      <label class="form-label">Tanggal <input type="date" name="date" class="form-input" value="${date}" required></label>
+      <label class="form-label">${type === 'Transfer' ? 'Dari rekening' : 'Rekening'} <select name="account" class="form-input" required><option value="">Pilih…</option>${accountOpts}</select></label>
       ${extraFields}
-      <label class="form-label">Amount <input type="text" name="amount" class="form-input money-input" value="${new Intl.NumberFormat('en').format(amount)}" inputmode="decimal" required></label>
-      <label class="form-label">Notes <textarea name="notes" class="form-input" rows="2">${escapeHtml(notes)}</textarea></label>
-      <button type="submit" class="btn-primary btn-full">Save Changes</button>
-      <button type="button" class="btn-ghost btn-full" onclick="mmCloseTxDetailDirect()">Cancel</button>
+      <label class="form-label">Nominal <input type="text" name="amount" class="form-input money-input" value="${new Intl.NumberFormat('en').format(amount)}" inputmode="decimal" required></label>
+      <label class="form-label">Catatan <textarea name="notes" class="form-input" rows="2">${escapeHtml(notes)}</textarea></label>
+      <div class="txd-actions">
+        <button type="button" class="txd-btn is-ghost" onclick="mmCloseTxDetailDirect()"><span>Batal</span></button>
+        <button type="submit" class="txd-btn is-edit"><span>Simpan perubahan</span></button>
+      </div>
     </form>`;
   
   setupMoneyInputs();
@@ -1444,51 +1465,49 @@ function mmSubmitEditTx(event, rowNumber, type) {
   };
 
   const btn = form.querySelector('button[type="submit"]');
-  setButtonLoading(btn, true, 'Saving...');
+  setButtonLoading(btn, true, 'Menyimpan…');
 
   google.script.run
     .withSuccessHandler(result => {
-      setButtonLoading(btn, false, 'Save Changes');
+      setButtonLoading(btn, false, 'Simpan perubahan');
       if (result && result.success) {
-        showToast('Transaction updated.', 'success');
+        showToast('Transaksi diperbarui.', 'success');
         mmCloseTxDetailDirect();
         MM_DASHBOARD = null;
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
-      } else { showToast('Failed.', 'error'); }
+      } else { showToast('Gagal menyimpan.', 'error'); }
     })
     .withFailureHandler(err => {
-      setButtonLoading(btn, false, 'Save Changes');
-      showToast(err.message || 'Failed.', 'error');
+      setButtonLoading(btn, false, 'Simpan perubahan');
+      showToast(err.message || 'Gagal menyimpan.', 'error');
     })
     .mmUpdateTransaction(payload);
 }
 
 function mmCloseTxDetail(event) {
-  if (event.target === event.currentTarget) {
-    document.getElementById('mmTxDetailSheet').classList.add('hidden');
-  }
+  if (event.target === event.currentTarget) fxClose('mmTxDetailSheet');
 }
 
 function mmCloseTxDetailDirect() {
-  document.getElementById('mmTxDetailSheet').classList.add('hidden');
+  fxClose('mmTxDetailSheet');
 }
 
 function mmDeleteTxFromDetail(rowNumber) {
-  if (!confirm('Delete this transaction?')) return;
+  if (!confirm('Hapus transaksi ini? Tindakan ini tidak bisa dibatalkan.')) return;
   google.script.run
     .withSuccessHandler(result => {
       if (result && result.success) {
-        showToast('Transaction deleted.', 'success');
-        document.getElementById('mmTxDetailSheet').classList.add('hidden');
+        showToast('Transaksi dihapus.', 'success');
+        fxClose('mmTxDetailSheet');
         MM_DASHBOARD = null;
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
       } else {
-        showToast('Failed to delete.', 'error');
+        showToast('Gagal menghapus.', 'error');
       }
     })
-    .withFailureHandler(err => showToast(err.message || 'Failed.', 'error'))
+    .withFailureHandler(err => showToast(err.message || 'Gagal menghapus.', 'error'))
     .mmDeleteTransaction(rowNumber);
 }
 
@@ -1592,15 +1611,15 @@ function mmRenderAllTime(data, container) {
   const options = {
     series: [{ name: 'Masuk', data: chartData.map(d => d.income) }, { name: 'Keluar', data: chartData.map(d => d.expense) }],
     chart: { type: 'area', height: 160, background: 'transparent', toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: true, easing: 'easeinout', speed: 600 } },
-    colors: ['#22B887', '#E77979'],
+    colors: ['#C6F24E', '#FF6B6B'],
     stroke: { curve: 'smooth', width: 2 },
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0, stops: [0, 100] } },
     grid: { show: true, borderColor: 'rgba(255,255,255,0.06)', strokeDashArray: 4, xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } }, padding: { top: 0, bottom: 0, left: 20, right: 20 } },
-    xaxis: { categories: chartData.map(d => short(d.month)), axisBorder: { show: false }, axisTicks: { show: false }, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: '#93A19B', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' } } },
+    xaxis: { categories: chartData.map(d => short(d.month)), axisBorder: { show: false }, axisTicks: { show: false }, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: '#B4B4B4', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' } } },
     yaxis: { labels: { show: false }, max: function (max) { return max * 1.15; } },
     markers: { size: 0, hover: { size: 4, sizeOffset: 2 } },
     tooltip: { theme: 'dark', style: { fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif' }, y: { formatter: function (val) { return mmFormatIDR(val); } } },
-    legend: { show: true, position: 'top', horizontalAlign: 'right', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif', fontWeight: 500, labels: { colors: '#93A19B' }, markers: { width: 8, height: 8, radius: 4 }, offsetY: 0 },
+    legend: { show: true, position: 'top', horizontalAlign: 'right', fontSize: '12px', fontFamily: 'Geist, Inter, sans-serif', fontWeight: 500, labels: { colors: '#B4B4B4' }, markers: { width: 8, height: 8, radius: 4 }, offsetY: 0 },
     dataLabels: { enabled: false }
   };
   mmHistoryChart = new ApexCharts(el, options);
@@ -2173,17 +2192,17 @@ function mmRenderSettingsAccounts() {
 function mmShowAddAccount() {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Add Account';
+  title.textContent = 'Tambah rekening';
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="account">
-      <label class="form-label">Name <input type="text" name="name" class="form-input" placeholder="BCA, Cash, E-wallet..." required></label>
-      <label class="form-label">Icon (emoji) <input type="text" name="icon" class="form-input" placeholder="💳" value="💳"></label>
-      <label class="form-label">Initial Balance <input type="text" name="initialBalance" class="form-input money-input" inputmode="decimal" placeholder="0"></label>
-      <label class="form-label">Show on Dashboard
+      <label class="form-label">Nama <input type="text" name="name" class="form-input" placeholder="BCA, Cash, e-wallet" required></label>
+      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" placeholder="💳" value="💳"></label>
+      <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" inputmode="decimal" placeholder="0"></label>
+      <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
-          <option value="true">Yes</option>
-          <option value="false">No</option>
+          <option value="true">Ya</option>
+          <option value="false">Tidak</option>
         </select>
       </label>
     </div>`;
@@ -2192,7 +2211,7 @@ function mmShowAddAccount() {
 }
 
 function mmDeleteAccountConfirm(accountId) {
-  if (!confirm('Delete this account?')) return;
+  if (!confirm('Hapus rekening ini?')) return;
   google.script.run
     .withSuccessHandler(result => {
       if (result.success) {
@@ -2208,18 +2227,18 @@ function mmDeleteAccountConfirm(accountId) {
 function mmShowEditAccount(id, name, icon, initialBalance, showOnDashboard) {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Edit Account';
+  title.textContent = 'Ubah rekening';
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="editAccount">
       <input type="hidden" name="accountId" value="${id}">
-      <label class="form-label">Name <input type="text" name="name" class="form-input" value="${escapeHtml(name)}" required></label>
-      <label class="form-label">Icon (emoji) <input type="text" name="icon" class="form-input" value="${escapeHtml(icon)}"></label>
-      <label class="form-label">Initial Balance <input type="text" name="initialBalance" class="form-input money-input" value="${new Intl.NumberFormat('en').format(initialBalance)}" inputmode="decimal"></label>
-      <label class="form-label">Show on Dashboard
+      <label class="form-label">Nama <input type="text" name="name" class="form-input" value="${escapeHtml(name)}" required></label>
+      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" value="${escapeHtml(icon)}"></label>
+      <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" value="${new Intl.NumberFormat('en').format(initialBalance)}" inputmode="decimal"></label>
+      <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
-          <option value="true" ${showOnDashboard ? 'selected' : ''}>Yes</option>
-          <option value="false" ${!showOnDashboard ? 'selected' : ''}>No</option>
+          <option value="true" ${showOnDashboard ? 'selected' : ''}>Ya</option>
+          <option value="false" ${!showOnDashboard ? 'selected' : ''}>Tidak</option>
         </select>
       </label>
     </div>`;
@@ -2269,25 +2288,25 @@ function mmToggleAllocEdit() {
 function mmShowAddCategory() {
   const title = document.getElementById('mmModalTitle');
   const body = document.getElementById('mmModalBody');
-  title.textContent = 'Add Category';
+  title.textContent = 'Tambah kategori';
   const allocCats = MM_ALLOCATION.map(a => a.category);
   body.innerHTML = `
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="category">
-      <label class="form-label">Type
+      <label class="form-label">Jenis
         <select name="type" class="form-input">
-          <option value="Expense">Expense</option>
-          <option value="Income">Income</option>
+          <option value="Expense">Pengeluaran</option>
+          <option value="Income">Pemasukan</option>
         </select>
       </label>
-      <label class="form-label">Category
+      <label class="form-label">Kategori
         <select name="category" class="form-input" id="mmModalCatSelect">
           ${allocCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
-          <option value="__custom__">Custom...</option>
+          <option value="__custom__">Kategori baru…</option>
         </select>
       </label>
-      <label class="form-label" id="mmModalCustomCatLabel" style="display:none;">Custom Category <input type="text" name="customCategory" class="form-input" placeholder="Category name"></label>
-      <label class="form-label">Subcategory <input type="text" name="subcategory" class="form-input" placeholder="e.g. Food, Transport..."></label>
+      <label class="form-label" id="mmModalCustomCatLabel" style="display:none;">Nama kategori baru <input type="text" name="customCategory" class="form-input" placeholder="Nama kategori"></label>
+      <label class="form-label">Subkategori <input type="text" name="subcategory" class="form-input" placeholder="Mis. Makan, Transport"></label>
     </div>`;
   openModal('mmModal');
 
@@ -2508,7 +2527,7 @@ function mmShowCategoryDetail(category, type) {
   const sheet = document.getElementById('mmCategoryDetailSheet');
   const content = document.getElementById('mmCategoryDetailContent');
   content.innerHTML = skRows(5);
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 
   const now = new Date();
   const monthStartStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-01`;
@@ -2557,15 +2576,13 @@ function mmShowCategoryDetail(category, type) {
       content.innerHTML = html;
     })
     .withFailureHandler(err => {
-      content.innerHTML = '<div class="empty-state">Failed to load detail.</div>';
+      content.innerHTML = '<div class="empty-state">Gagal memuat rincian.</div>';
     })
     .mmGetTransactions({ startDate: monthStartStr });
 }
 
 function mmCloseCategoryDetail(event) {
-  if (event.target === event.currentTarget) {
-    document.getElementById('mmCategoryDetailSheet').classList.add('hidden');
-  }
+  if (event.target === event.currentTarget) fxClose('mmCategoryDetailSheet');
 }
 
 /* === ACCOUNT TRANSACTIONS DETAIL === */
@@ -2573,7 +2590,7 @@ function mmShowAccountTransactions(accountName) {
   const sheet = document.getElementById('mmCategoryDetailSheet');
   const content = document.getElementById('mmCategoryDetailContent');
   content.innerHTML = skRows(5);
-  sheet.classList.remove('hidden');
+  fxOpen(sheet);
 
   // Get transactions from cache
   const txs = (MM_DASHBOARD && MM_DASHBOARD.monthTransactions) || [];
@@ -2725,6 +2742,8 @@ function lucideIconSvg(name, size) {
     'chevron-down': '<path d="m6 9 6 6 6-6"/>',
     'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     'arrow-down-to-line': '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
     'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
     'banknote': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',

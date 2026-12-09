@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MoneyMate home-screen widget, medium (the 4x2 default). Filled by
+     MoneyWidgetProvider, which swaps in widget_money_small / _large by size.
+     The figure and Moni grow with the widget: the value autosizes into the
+     space left between title and meta, and Moni takes the column's height
+     above the button. Extra end/bottom padding clears the sticker shadow. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_pink"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="19dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-black"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:lineSpacingMultiplier="0.95"
+            android:maxLines="2"
+            android:text="Halo, aku Moni!"
+            android:textColor="@color/widget_ink"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/w_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="Jatah hari ini"
+            android:textColor="@color/widget_ink_soft"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/w_value"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="40sp"
+            android:autoSizeMinTextSize="18sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-black"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
+            android:maxLines="1"
+            android:text="Rp 0"
+            android:textColor="@color/widget_ink" />
+
+        <TextView
+            android:id="@+id/w_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="2"
+            android:text="Keluar bulan ini Rp 0"
+            android:textColor="@color/widget_ink_soft"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/w_moni"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:adjustViewBounds="true"
+            android:contentDescription="Moni"
+            android:maxWidth="108dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/moni_chill" />
+
+        <TextView
+            android:id="@+id/w_add"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/widget_btn"
+            android:contentDescription="Catat pengeluaran"
+            android:fontFamily="sans-serif-black"
+            android:gravity="center"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="+ Catat"
+            android:textColor="@color/widget_lime"
+            android:textSize="14sp" />
+    </LinearLayout>
+</LinearLayout>

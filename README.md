@@ -105,3 +105,35 @@ To run the app locally:
    node build.js
    ```
 3. Open `dist/index.html` directly in your browser or serve it using a local server extension.
+
+---
+
+## 📱 Android App (Capacitor)
+
+The same web app ships as a native Android app in `android/`, with a home-screen widget and a daily reminder. Moni, the mascot, lives in `Script_Moni.html`.
+
+| Piece | Where |
+|---|---|
+| Mascot geometry, moods, Home banner | `Script_Moni.html` |
+| Fresh visual layer (fonts, colours, banner, sticker buttons) | `Style_Fresh.html` |
+| Native bridge: reminders, widget data, deep links, back button | `Script_Native.html` |
+| Widget (native) | `android/app/src/main/java/com/moneymate/app/MoneyWidget*.java`, `res/layout/widget_money{_small,,_large}.xml` (1 row / 2 rows / 3+ rows, picked by the widget's size) |
+| Moni as Android vectors (widget faces, launcher + notification icon) | `node scripts/gen-moni-android.js` |
+
+### Build & run
+
+```bash
+npm install
+npm run cap:sync          # node build.js + copy dist/ into android/
+npm run android:open      # open in Android Studio, then Run ▶
+# or a debug APK from the command line:
+cd android && gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+After changing Moni's shapes in `Script_Moni.html`, run `node scripts/gen-moni-android.js` so the widget and icons match.
+
+- **Daily reminder** — Settings → *Pengingat & Widget*: on/off, time (default 20:00), and a test button. Today's reminder is skipped automatically once something was logged today. The notification has a *Catat sekarang* action.
+- **Widget** — long-press the home screen → Widgets → MoneyMate. Shows today's allowance, this month's spending, budget %, streak and Moni's mood; *+ Catat* opens the expense sheet (`moneymate://add/expense`).
+- **No CDNs** — Supabase, ApexCharts, Lucide and the two fonts come from `node_modules` and are copied into `dist/vendor/` by `build.js`, so the app starts without waiting on a CDN (an earlier build broke with `supabase.createClient` undefined when the CDN was slow). Run `npm ci` before `node build.js`; CI does this too (Node 24, which Capacitor 9's CLI requires).
+- Reminders are scheduled as inexact alarms (`isExactNotification: false`): exact alarms need the "Alarms & reminders" permission on Android 14+, and asking for it opens a settings screen on launch.
+- Gradle needs a Java 21 toolchain for the Capacitor plugins; `android/settings.gradle` lets Gradle download one automatically.

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#090F12">
+  <meta name="theme-color" content="#0A0A0A">
   <!-- Dark UA canvas from the first frame, so no white shows before the
        stylesheet applies or at the edges of an overscroll. -->
   <meta name="color-scheme" content="dark">
@@ -17,13 +17,14 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Fonts and libraries are bundled by build.js into vendor/ (no CDN). -->
+  <link rel="stylesheet" href="./vendor/fonts/bricolage.css">
+  <link rel="stylesheet" href="./vendor/fonts/jakarta.css">
+  <script src="./vendor/apexcharts.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./vendor/supabase.js"></script>
   <?!= include('Style'); ?>
+  <?!= include('Style_Fresh'); ?>
 </head>
 
 <body>
@@ -32,9 +33,9 @@
     <div class="ed-sidebar-brand" onclick="navigateApp('mmDashboardPage')" role="button" tabindex="0">
       <div class="ed-brand-icon">
         <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
-          <rect width="28" height="28" rx="7" fill="#172329"/>
-          <path d="M7 19L12 11L16 16L21 8" stroke="#00B88A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="21" cy="8" r="2" fill="#00B88A"/>
+          <rect width="28" height="28" rx="7" fill="#1E1E1E"/>
+          <path d="M7 19L12 11L16 16L21 8" stroke="#C6F24E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="21" cy="8" r="2" fill="#C6F24E"/>
         </svg>
       </div>
       <div class="ed-brand-text">
@@ -100,69 +101,89 @@
     </div>
   </aside>
 
-  <!-- ===== MOBILE OFF-CANVAS DRAWER ===== -->
+  <!-- ===== MOBILE OFF-CANVAS DRAWER (Fresh) =====
+       1. Brand + close
+       2. Workspace switch: two sticker tiles, each with its ledger's live
+          figure (saldo / nilai portofolio), filled by edDrawerSync()
+       3. The open workspace's own pages (the other group is hidden)
+       4. Tools: Moni AI chat, search
+       Active row, switch state and figures are synced every time it opens. -->
   <div class="ed-drawer-backdrop hidden" id="edMobileDrawer" onclick="closeMobileDrawer(event)">
-    <div class="ed-drawer-content">
+    <div class="ed-drawer-content" role="dialog" aria-modal="true" aria-label="Menu navigasi">
       <div class="ed-drawer-head">
         <div class="ed-drawer-brand">
-          <div class="ed-brand-icon">
-            <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
-              <rect width="28" height="28" rx="7" fill="#172329"/>
-              <path d="M7 19L12 11L16 16L21 8" stroke="#00B88A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="21" cy="8" r="2" fill="#00B88A"/>
+          <span class="ed-drawer-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <path d="M5 19.5L11 11L16 16L23 7" stroke="#0A0A0A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="23" cy="7" r="2.6" fill="#0A0A0A"/>
             </svg>
-          </div>
+          </span>
           <span class="ed-brand-title">MoneyMate</span>
         </div>
         <button type="button" class="ed-drawer-close" onclick="toggleMobileNavDrawer(false)" aria-label="Tutup menu">
           <i data-lucide="x"></i>
         </button>
       </div>
-      <nav class="ed-drawer-nav">
-        <button type="button" class="ed-drawer-item active" data-drawer-nav="mmDashboardPage" onclick="navigateApp('mmDashboardPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="layout-dashboard"></i>
-          <span>Home</span>
+
+      <div class="ed-ws-switch" role="group" aria-label="Pilih workspace">
+        <button type="button" class="ed-ws-tile" data-ws="money" aria-pressed="true" onclick="edDrawerWorkspace('money')">
+          <i data-lucide="wallet" aria-hidden="true"></i>
+          <span class="ed-ws-name">Money</span>
+          <span class="ed-ws-val" id="edWsMoneyVal">Keuangan harian</span>
         </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmHistoryPage" onclick="navigateApp('mmHistoryPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="arrow-left-right"></i>
-          <span>Activity (Transaksi)</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmBudgetPage" onclick="navigateApp('mmBudgetPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="pie-chart"></i>
-          <span>Budget Bulanan</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmAccountsPage" onclick="navigateApp('mmAccountsPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="wallet"></i>
-          <span>Rekening &amp; Kas</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="investments" onclick="navigateApp('investments');toggleMobileNavDrawer(false);">
-          <i data-lucide="trending-up"></i>
-          <span>Investasi &amp; Portofolio</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmInsightPage" onclick="navigateApp('mmInsightPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="sparkles"></i>
-          <span>Laporan &amp; Insight</span>
-        </button>
-        <button type="button" class="ed-drawer-item" data-drawer-nav="mmSettingsPage" onclick="navigateApp('mmSettingsPage');toggleMobileNavDrawer(false);">
-          <i data-lucide="settings"></i>
-          <span>Pengaturan</span>
-        </button>
-        <div class="ed-drawer-sep"></div>
-        <button type="button" class="ed-drawer-item" onclick="mmOpenAiChat();toggleMobileNavDrawer(false);">
-          <i data-lucide="sparkles"></i>
-          <span>Asisten Keuangan AI</span>
-        </button>
-        <button type="button" class="ed-drawer-item" onclick="mmOpenSearch();toggleMobileNavDrawer(false);">
-          <i data-lucide="search"></i>
-          <span>Cari Transaksi</span>
-        </button>
-      </nav>
-      <div class="ed-drawer-footer">
-        <button type="button" class="btn-ghost btn-full" onclick="switchWorkspace();toggleMobileNavDrawer(false);">
-          <i data-lucide="repeat"></i>
-          <span>Ganti Workspace</span>
+        <button type="button" class="ed-ws-tile" data-ws="invest" aria-pressed="false" onclick="edDrawerWorkspace('invest')">
+          <i data-lucide="trending-up" aria-hidden="true"></i>
+          <span class="ed-ws-name">Investasi</span>
+          <span class="ed-ws-val" id="edWsInvestVal">Portofolio</span>
         </button>
       </div>
+
+      <nav class="ed-drawer-nav" aria-label="Halaman">
+        <div class="ed-drawer-group" data-ws="money">
+          <button type="button" class="ed-drawer-item active" data-drawer-nav="mmDashboardPage" onclick="edDrawerGo('mmDashboardPage')">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Home</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmHistoryPage" onclick="edDrawerGo('mmHistoryPage')">
+            <i data-lucide="arrow-left-right" aria-hidden="true"></i><span>Activity</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmBudgetPage" onclick="edDrawerGo('mmBudgetPage')">
+            <i data-lucide="pie-chart" aria-hidden="true"></i><span>Budget bulanan</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmAccountsPage" onclick="edDrawerGo('mmAccountsPage')">
+            <i data-lucide="landmark" aria-hidden="true"></i><span>Rekening &amp; kas</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmInsightPage" onclick="edDrawerGo('mmInsightPage')">
+            <i data-lucide="chart-no-axes-column" aria-hidden="true"></i><span>Laporan &amp; insight</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="mmSettingsPage" onclick="edDrawerGo('mmSettingsPage')">
+            <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
+          </button>
+        </div>
+        <div class="ed-drawer-group" data-ws="invest">
+          <button type="button" class="ed-drawer-item" data-drawer-nav="dashboardPage" onclick="edDrawerGo('dashboardPage')">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Dashboard</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="platformPage" onclick="edDrawerGo('platformPage')">
+            <i data-lucide="wallet" aria-hidden="true"></i><span>Platform</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="historyPage" onclick="edDrawerGo('historyPage')">
+            <i data-lucide="clock" aria-hidden="true"></i><span>History</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="settingsPage" onclick="edDrawerGo('settingsPage')">
+            <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
+          </button>
+        </div>
+
+        <div class="ed-drawer-group ed-drawer-tools">
+          <p class="ed-drawer-label">Lainnya</p>
+          <button type="button" class="ed-drawer-item" onclick="mmOpenAiChat();toggleMobileNavDrawer(false);">
+            <span class="ed-moni-ic" id="edMoniIc" aria-hidden="true"></span><span>Tanya Moni (AI)</span>
+          </button>
+          <button type="button" class="ed-drawer-item" onclick="mmOpenSearch();toggleMobileNavDrawer(false);">
+            <i data-lucide="search" aria-hidden="true"></i><span>Cari transaksi</span>
+          </button>
+        </div>
+      </nav>
     </div>
   </div>
 
@@ -199,10 +220,11 @@
     <div id="investWorkspace" class="workspace" style="display:none;">
       <main class="main-content">
 
-        <!-- ===== DASHBOARD PAGE (v4 — "Quiet Ledger", same language as Home) =====
-             One card only (what to buy next); everything else is type on the
-             page background separated by hairlines.
-             1. Nilai       — big number, P/L, goal bar, modal / aset / cash
+        <!-- ===== DASHBOARD PAGE (v5 — "Fresh", same system as Money Home) =====
+             Moni banner on top, then one card (what to buy next); everything
+             else is type on the page background separated by hairlines.
+             0. Target      — Moni sticker banner: % to goal, ETA, ink bar
+             1. Nilai       — big number, P/L, modal / aset / cash
              2. Pertumbuhan — monthly bar chart (value / net deposits)
              3. Langkah     — the one card: next move, cash split, simulator
              4. Alokasi     — plain list, sector or platform
@@ -212,29 +234,33 @@
         <div id="dashboardPage" class="page active-page">
           <div class="hx hq iq">
 
-            <!-- 1. NILAI -->
-            <section class="hq-hero iq-hero" aria-labelledby="ivHeroLabel">
-              <div class="iq-hero-top">
-                <p class="hq-label" id="ivHeroLabel">Nilai portofolio</p>
-                <span class="iq-goal-chip"><i data-lucide="flag" aria-hidden="true"></i><span id="mainTargetTitle">First 100 Million</span></span>
+            <!-- 1. TARGET — the same Moni sticker banner as Money Home.
+                 Moni's mood follows the portfolio (ivGoalMood), the ink
+                 bar is the true progress to the goal. -->
+            <section class="moni-banner iv-goal is-chill" id="ivGoalBanner" aria-labelledby="ivGoalTitle">
+              <div class="moni-banner-text">
+                <span class="moni-streak"><i data-lucide="flag" aria-hidden="true"></i><span id="mainTargetTitle">First 100 Million</span></span>
+                <p class="moni-title" id="ivGoalTitle"><span id="mainProgressText">0%</span> <span id="ivGoalWord">menuju target</span></p>
+                <p class="moni-sub" id="heroNote">Mulai catat investasi pertamamu.</p>
               </div>
+              <button type="button" class="moni-stage" id="ivGoalMoni" data-moni="invest" data-mood="chill" onclick="moniPoke(this)" aria-label="Moni, maskot MoneyMate. Ketuk untuk menyapa"></button>
+              <div class="iv-goal-track">
+                <div class="iv-goal-bar" id="ivGoalBar" role="progressbar" aria-label="Progres target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span class="iv-goal-fill" id="mainProgressFill"></span>
+                </div>
+                <p class="iv-goal-meta" id="progressTargetText">dari Rp0</p>
+              </div>
+            </section>
+
+            <!-- 2. NILAI -->
+            <section class="hq-hero iq-hero" aria-labelledby="ivHeroLabel">
+              <p class="hq-label" id="ivHeroLabel">Nilai portofolio</p>
               <h2 class="hq-amount" id="progressMainValue">Rp0</h2>
               <p class="hq-change">
                 <span class="mm-change-badge up" id="ivPlBadge">+0%</span>
                 <span class="iv-pl-amount" id="ivPlAmount">Rp0</span>
                 <span class="hq-change-note">belum direalisasi</span>
               </p>
-
-              <div class="iq-goal">
-                <div class="iq-goal-meta">
-                  <strong id="mainProgressText">0%</strong>
-                  <span id="progressTargetText">dari Rp0</span>
-                </div>
-                <div class="iq-goal-bar" id="ivGoalBar" role="progressbar" aria-label="Progres target" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                  <span class="iq-goal-fill" id="mainProgressFill"></span>
-                </div>
-                <p class="iq-goal-note" id="heroNote">Mulai catat investasi pertamamu.</p>
-              </div>
 
               <dl class="hx-flow iq-stats">
                 <div class="hx-flow-item"><dt>Modal</dt><dd id="ivStatCapital">Rp0</dd></div>
@@ -549,6 +575,16 @@
             <div class="hx-cols">
               <div class="hx-col hx-col-main">
 
+                <!-- 1b. MONI — maskot + kabar hari ini (mood dari data bulan ini) -->
+                <section class="moni-banner is-chill" id="moniBanner" aria-label="Kabar dari Moni">
+                  <div class="moni-banner-text">
+                    <span class="moni-streak is-off"><span>Memuat…</span></span>
+                    <p class="moni-title">Halo, aku Moni!</p>
+                    <p class="moni-sub">Lagi ngumpulin data keuanganmu…</p>
+                  </div>
+                  <div class="moni-stage"></div>
+                </section>
+
                 <!-- 2. SALDO -->
                 <section class="hq-hero" id="mmNetworthCard" aria-labelledby="hxHeroLabel">
                   <p class="hq-label" id="hxHeroLabel">Total saldo bersih</p>
@@ -861,6 +897,7 @@
             <a href="#mmSetAccounts" class="settings-nav-chip active" onclick="settingsJump(event,'mmSetAccounts')">Akun</a>
             <a href="#mmSetBudget" class="settings-nav-chip" onclick="settingsJump(event,'mmSetBudget')">Budget</a>
             <a href="#mmSetCategories" class="settings-nav-chip" onclick="settingsJump(event,'mmSetCategories')">Kategori</a>
+            <a href="#mmSetReminder" class="settings-nav-chip" onclick="settingsJump(event,'mmSetReminder')">Pengingat</a>
             <a href="#mmSetAi" class="settings-nav-chip" onclick="settingsJump(event,'mmSetAi')">AI</a>
             <a href="#mmSetData" class="settings-nav-chip" onclick="settingsJump(event,'mmSetData')">Data</a>
           </nav>
@@ -918,6 +955,16 @@
           </section>
 
           <!-- AI assistant: the DeepSeek key lives in this browser only -->
+          <section class="set-section" id="mmSetReminder">
+            <div class="set-section-head">
+              <div>
+                <h3 class="set-section-title">Pengingat &amp; Widget</h3>
+                <p class="set-section-sub">Notifikasi harian dari Moni dan widget layar utama</p>
+              </div>
+            </div>
+            <div class="set-card" id="mmSetReminderBody"></div>
+          </section>
+
           <section class="set-section" id="mmSetAi">
             <div class="set-section-head">
               <div>
@@ -1085,21 +1132,21 @@
 
   <!-- ===== INVESTMENT TRACKER ACTION SHEET (Redesigned) ===== -->
   <div id="actionSheet" class="action-sheet-backdrop hidden" onclick="closeActionSheetBackdrop(event)">
-    <div class="action-sheet-content tx-input-sheet">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat investasi">
       <div class="action-sheet-handle"></div>
       
       <!-- Transaction Type Tabs -->
-      <div class="tx-type-tabs" id="ivTypeTabs">
-        <button class="tx-type-tab active" data-type="buy" onclick="ivSwitchType('buy')">Buy</button>
-        <button class="tx-type-tab" data-type="sell" onclick="ivSwitchType('sell')">Sell</button>
-        <button class="tx-type-tab" data-type="value" onclick="ivSwitchType('value')">Value</button>
-        <button class="tx-type-tab" data-type="transfer" onclick="ivSwitchType('transfer')">Transfer</button>
+      <div class="tx-type-tabs" id="ivTypeTabs" role="group" aria-label="Jenis transaksi">
+        <button type="button" class="tx-type-tab active" data-type="buy" aria-pressed="true" onclick="ivSwitchType('buy')">Beli</button>
+        <button type="button" class="tx-type-tab" data-type="sell" aria-pressed="false" onclick="ivSwitchType('sell')">Jual</button>
+        <button type="button" class="tx-type-tab" data-type="value" aria-pressed="false" onclick="ivSwitchType('value')">Nilai</button>
+        <button type="button" class="tx-type-tab" data-type="transfer" aria-pressed="false" onclick="ivSwitchType('transfer')">Transfer</button>
       </div>
 
       <!-- Amount Input (Hero) -->
       <div class="tx-amount-hero">
         <span class="tx-amount-prefix">Rp</span>
-        <input type="text" id="ivAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off">
+        <input type="text" id="ivAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Nominal">
       </div>
 
       <!-- Only the form scrolls: tabs + amount stay on top, Save stays at the bottom -->
@@ -1107,10 +1154,10 @@
 
       <!-- Date -->
       <div class="tx-section" id="ivDateSection">
-        <label class="tx-section-label">Date</label>
+        <label class="tx-section-label">Tanggal</label>
         <div class="tx-date-wrapper">
           <button class="tx-date-card" type="button" onclick="document.getElementById('ivDateHidden').focus();document.getElementById('ivDateHidden').click();">
-            <span class="tx-date-label" id="ivDateLabel">Today</span>
+            <span class="tx-date-label" id="ivDateLabel">Hari ini</span>
             <span class="tx-date-value" id="ivDateValue"></span>
           </button>
           <input type="date" id="ivDateHidden" class="tx-date-hidden-input" onchange="ivUpdateDateDisplay()">
@@ -1126,35 +1173,33 @@
 
       <!-- To Platform (Chips, shown only for transfer) -->
       <div class="tx-section" id="ivPlatformToSection" style="display:none;">
-        <label class="tx-section-label">To Platform</label>
+        <label class="tx-section-label">Ke platform</label>
         <div class="tx-chips" id="ivPlatformToChips"></div>
       </div>
 
       <!-- Sector (Chips, hidden for deposit/value) -->
       <div class="tx-section" id="ivSectorSection">
-        <label class="tx-section-label">Sector</label>
+        <label class="tx-section-label">Sektor</label>
         <div class="tx-chips" id="ivSectorChips"></div>
       </div>
 
       <!-- Asset (shown for buy/sell/value) -->
       <div class="tx-section" id="ivAssetSection">
-        <label class="tx-section-label" id="ivAssetLabel">Asset</label>
+        <label class="tx-section-label" id="ivAssetLabel">Aset</label>
         <div class="tx-chips" id="ivAssetChips"></div>
-        <input type="text" id="ivAssetCustom" class="tx-notes-input" placeholder="Type asset name..." style="display:none;margin-top:8px;">
+        <input type="text" id="ivAssetCustom" class="tx-notes-input" placeholder="Atau ketik nama aset" aria-label="Nama aset" style="display:none;margin-top:8px;">
       </div>
 
       <!-- Notes -->
       <div class="tx-section">
-        <input type="text" id="ivNotesInput" class="tx-notes-input" placeholder="Optional note...">
+        <input type="text" id="ivNotesInput" class="tx-notes-input" placeholder="Catatan (opsional)" aria-label="Catatan">
       </div>
 
       </div>
 
       <!-- Save Button -->
       <div class="tx-sheet-footer">
-      <button class="btn-primary btn-full tx-save-btn" id="ivSaveBtn" onclick="ivSubmit()">
-        Save Transaction
-      </button>
+      <button type="button" class="btn-primary btn-full tx-save-btn" id="ivSaveBtn" onclick="ivSubmit()">Simpan pembelian</button>
       </div>
     </div>
   </div>
@@ -1162,20 +1207,20 @@
   <!-- ===== MONEY MANAGEMENT ACTION SHEET ===== -->
   <!-- ===== MONEY MANAGEMENT ACTION SHEET (Redesigned) ===== -->
   <div id="mmActionSheet" class="action-sheet-backdrop hidden" onclick="mmCloseActionSheetBackdrop(event)">
-    <div class="action-sheet-content tx-input-sheet">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat transaksi">
       <div class="action-sheet-handle"></div>
       
       <!-- Transaction Type Tabs -->
-      <div class="tx-type-tabs" id="txTypeTabs">
-        <button class="tx-type-tab active" data-type="expense" onclick="txSwitchType('expense')">Expense</button>
-        <button class="tx-type-tab" data-type="income" onclick="txSwitchType('income')">Income</button>
-        <button class="tx-type-tab" data-type="transfer" onclick="txSwitchType('transfer')">Transfer</button>
+      <div class="tx-type-tabs" id="txTypeTabs" role="group" aria-label="Jenis transaksi">
+        <button type="button" class="tx-type-tab active" data-type="expense" aria-pressed="true" onclick="txSwitchType('expense')">Pengeluaran</button>
+        <button type="button" class="tx-type-tab" data-type="income" aria-pressed="false" onclick="txSwitchType('income')">Pemasukan</button>
+        <button type="button" class="tx-type-tab" data-type="transfer" aria-pressed="false" onclick="txSwitchType('transfer')">Transfer</button>
       </div>
 
       <!-- Amount Input (Hero) -->
       <div class="tx-amount-hero">
         <span class="tx-amount-prefix">Rp</span>
-        <input type="text" id="txAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off">
+        <input type="text" id="txAmountInput" class="tx-amount-field" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="Nominal">
       </div>
 
       <!-- Only the form scrolls: tabs + amount stay on top, Save stays at the bottom -->
@@ -1183,16 +1228,16 @@
 
       <!-- Recently Used -->
       <div class="tx-section" id="txRecentlyUsed" style="display:none;">
-        <label class="tx-section-label">Recently Used</label>
+        <label class="tx-section-label">Terakhir dipakai</label>
         <div class="tx-recent-chips" id="txRecentChips"></div>
       </div>
 
       <!-- Date -->
       <div class="tx-section">
-        <label class="tx-section-label">Date</label>
+        <label class="tx-section-label">Tanggal</label>
         <div class="tx-date-wrapper">
           <button class="tx-date-card" id="txDateCard" type="button" onclick="document.getElementById('txDateHidden').focus();document.getElementById('txDateHidden').click();">
-            <span class="tx-date-label" id="txDateLabel">Today</span>
+            <span class="tx-date-label" id="txDateLabel">Hari ini</span>
             <span class="tx-date-value" id="txDateValue"></span>
           </button>
           <input type="date" id="txDateHidden" class="tx-date-hidden-input" onchange="txUpdateDateDisplay()">
@@ -1201,63 +1246,61 @@
 
       <!-- Category (Chips) -->
       <div class="tx-section" id="txCategorySection">
-        <label class="tx-section-label">Category</label>
+        <label class="tx-section-label">Kategori</label>
         <div class="tx-chips" id="txCategoryChips"></div>
       </div>
 
       <!-- Subcategory (Chips, shown after category selected) -->
       <div class="tx-section" id="txSubcategorySection" style="display:none;">
-        <label class="tx-section-label">Subcategory</label>
+        <label class="tx-section-label">Subkategori</label>
         <div class="tx-chips" id="txSubcategoryChips"></div>
       </div>
 
       <!-- Transfer: Direction Selector -->
       <div class="tx-section" id="txTransferDirSection" style="display:none;">
-        <label class="tx-section-label">Transfer Type</label>
+        <label class="tx-section-label">Jenis transfer</label>
         <div class="tx-chips" id="txTransferDirChips">
-          <button class="tx-chip active" style="--chip-color:#60a5fa" onclick="txSelectTransferDir('mm-to-mm')">
-            <span>Account → Account</span>
+          <button type="button" class="tx-chip active" data-dir="mm-to-mm" onclick="txSelectTransferDir('mm-to-mm')">
+            <span>Antar rekening</span>
           </button>
-          <button class="tx-chip" style="--chip-color:#3b82f6" onclick="txSelectTransferDir('mm-to-invest')">
-            <span>Account → Invest</span>
+          <button type="button" class="tx-chip" data-dir="mm-to-invest" onclick="txSelectTransferDir('mm-to-invest')">
+            <span>Rekening → Investasi</span>
           </button>
-          <button class="tx-chip" style="--chip-color:#8b5cf6" onclick="txSelectTransferDir('invest-to-mm')">
-            <span>Invest → Account</span>
+          <button type="button" class="tx-chip" data-dir="invest-to-mm" onclick="txSelectTransferDir('invest-to-mm')">
+            <span>Investasi → Rekening</span>
           </button>
         </div>
       </div>
 
       <!-- Account (Chips) -->
       <div class="tx-section" id="txAccountSection">
-        <label class="tx-section-label" id="txAccountLabel">Account</label>
+        <label class="tx-section-label" id="txAccountLabel">Rekening</label>
         <div class="tx-chips" id="txAccountChips"></div>
       </div>
 
       <!-- Transfer: To Account -->
       <div class="tx-section" id="txAccountToSection" style="display:none;">
-        <label class="tx-section-label" id="txAccountToLabel">To Account</label>
+        <label class="tx-section-label" id="txAccountToLabel">Ke rekening</label>
         <div class="tx-chips" id="txAccountToChips"></div>
       </div>
 
       <!-- Notes -->
       <div class="tx-section">
-        <input type="text" id="txNotesInput" class="tx-notes-input" placeholder="Optional note...">
+        <input type="text" id="txNotesInput" class="tx-notes-input" placeholder="Catatan (opsional)" aria-label="Catatan">
       </div>
 
       </div>
 
       <!-- Save Button -->
       <div class="tx-sheet-footer">
-      <button class="btn-primary btn-full tx-save-btn" id="txSaveBtn" onclick="txSubmit()">
-        Save Transaction
-      </button>
+      <button type="button" class="btn-primary btn-full tx-save-btn" id="txSaveBtn" onclick="txSubmit()">Simpan pengeluaran</button>
       </div>
     </div>
   </div>
 
   <!-- ===== MM MODAL (Account / Category) ===== -->
   <div id="mmModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mmModalTitle">
       <div class="modal-head">
         <h3 id="mmModalTitle">Add</h3>
         <button class="modal-close" aria-label="Tutup" onclick="closeModal('mmModal')">×</button>
@@ -1265,8 +1308,8 @@
       <form id="mmModalForm" onsubmit="mmSubmitModal(event)">
         <div id="mmModalBody"></div>
         <div class="modal-actions">
-          <button type="button" class="btn-ghost" onclick="closeModal('mmModal')">Cancel</button>
-          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-ghost" onclick="closeModal('mmModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
         </div>
       </form>
     </div>
@@ -1290,20 +1333,20 @@
 
   <!-- ===== QUICK SETTING MODAL (Investment Tracker) ===== -->
   <div id="quickSettingModal" class="modal-backdrop hidden">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quickSettingTitle">
       <div class="modal-head">
-        <h3>Add Item</h3>
+        <h3 id="quickSettingTitle">Tambah item</h3>
         <button class="modal-close" aria-label="Tutup" onclick="closeModal('quickSettingModal')">×</button>
       </div>
       <form id="quickSettingForm" onsubmit="submitQuickSetting(event)">
         <input type="hidden" name="key" id="quickSettingKey">
         <label class="form-label">
-          Value
-          <input type="text" name="value" id="quickSettingValue" class="form-input" placeholder="Type here..." required>
+          Nama
+          <input type="text" name="value" id="quickSettingValue" class="form-input" placeholder="Ketik di sini" required>
         </label>
         <div class="modal-actions">
-          <button type="button" class="btn-ghost" onclick="closeModal('quickSettingModal')">Cancel</button>
-          <button type="submit" class="btn-primary">Save</button>
+          <button type="button" class="btn-ghost" onclick="closeModal('quickSettingModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
         </div>
       </form>
     </div>
@@ -1454,5 +1497,7 @@
   <?!= include('Script_Insight'); ?>
   <?!= include('Script_TxInput'); ?>
   <?!= include('Script_AI'); ?>
+  <?!= include('Script_Moni'); ?>
+  <?!= include('Script_Native'); ?>
 </body>
 </html>

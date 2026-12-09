@@ -1,0 +1,265 @@
+<script>
+/* ============================================================
+   NATIVE BRIDGE (Android app via Capacitor)
+   Runs in the browser too, where every native call is a no-op.
+
+   - Daily reminder: local notifications for the next 14 days at the
+     chosen time. Today's is skipped once something was logged today,
+     so the nudge only comes when it is needed. Rescheduled every time
+     the dashboard loads (app open, after saving a transaction).
+   - Widget: the dashboard's numbers + Moni's mood are handed to the
+     native MoneyWidget plugin, which redraws the home-screen widget.
+   - Deep links: moneymate://add/expense|income|transfer (widget button,
+     notification action) open the matching entry sheet.
+   - Android back button closes the top sheet, then goes Home, then
+     sends the app to the background.
+   ============================================================ */
+(function () {
+  var Cap = window.Capacitor;
+  var isNative = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
+  var P = (isNative && Cap.Plugins) || {};
+  var REM_KEY = 'mm_reminder_v1';
+  var REM_IDS = []; for (var i = 0; i < 14; i++) REM_IDS.push(7001 + i);
+  var CHANNEL = 'mm-reminder';
+
+  function store() { return (typeof safeStorage !== 'undefined') ? safeStorage : { getItem: function () { return null; }, setItem: function () {} }; }
+  function getPrefs() {
+    var def = { on: true, hour: 20, minute: 0 };
+    try { var p = JSON.parse(store().getItem(REM_KEY) || 'null'); return p ? Object.assign(def, p) : def; } catch (e) { return def; }
+  }
+  function setPrefs(p) { store().setItem(REM_KEY, JSON.stringify(p)); }
+
+  var QUIPS = [
+    ['Moni nanya nih', 'Hari ini jajan apa aja? Catat dulu, 10 detik doang.'],
+    ['Streak-mu nungguin', 'Satu catatan hari ini biar streak-nya nggak putus.'],
+    ['Dompet check!', 'Ada pengeluaran yang belum dicatat? Gas sebelum lupa.'],
+    ['Psst, bestie', 'Kopi tadi pagi udah dicatat belum? Hehe.'],
+    ['Waktunya rekap', 'Catat transaksi hari ini, biar jatah besok akurat.'],
+    ['Moni kangen', 'Belum ada catatan hari ini. Mampir bentar yuk.'],
+    ['Self-care finansial', 'Tutup hari dengan catatan rapi. Kamu bisa!']
+  ];
+
+  var lastState = null;
+
+  async function ensureChannel() {
+    if (!P.LocalNotifications) return;
+    try {
+      await P.LocalNotifications.createChannel({
+        id: CHANNEL, name: 'Pengingat harian', description: 'Pengingat untuk mencatat transaksi',
+        importance: 4, visibility: 1, vibration: true, lights: true, lightColor: '#C6F24E'
+      });
+      await P.LocalNotifications.registerActionTypes({
+        types: [{ id: 'MM_REMIND', actions: [{ id: 'log', title: 'Catat sekarang', foreground: true }] }]
+      });
+    } catch (e) { console.warn('[native] channel', e); }
+  }
+
+  async function hasPermission(ask) {
+    if (!P.LocalNotifications) return false;
+    try {
+      var s = await P.LocalNotifications.checkPermissions();
+      if (s.display === 'granted') return true;
+      if (!ask) return false;
+      var r = await P.LocalNotifications.requestPermissions();
+      return r.display === 'granted';
+    } catch (e) { return false; }
+  }
+
+  async function scheduleReminders(opts) {
+    opts = opts || {};
+    if (!P.LocalNotifications) return { ok: false, reason: 'web' };
+    try { await P.LocalNotifications.cancel({ notifications: REM_IDS.map(function (id) { return { id: id }; }) }); } catch (e) {}
+    var prefs = getPrefs();
+    if (!prefs.on) return { ok: true, count: 0 };
+    if (!(await hasPermission(!!opts.ask))) return { ok: false, reason: 'permission' };
+    await ensureChannel();
+
+    var loggedToday = lastState ? lastState.loggedToday : false;
+    var now = new Date();
+    var list = [];
+    for (var d = 0; d < 14; d++) {
+      var at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, prefs.hour, prefs.minute, 0);
+      if (at <= now) continue;
+      if (d === 0 && loggedToday) continue;
+      var q = QUIPS[(at.getDate() + d) % QUIPS.length];
+      var body = q[1];
+      if (d === 0 && lastState && lastState.allowance && lastState.left > 0 && typeof mmFormatIDRShort === 'function') {
+        body = 'Jatah hari ini masih ' + mmFormatIDRShort(lastState.left) + '. ' + body;
+      }
+      list.push({
+        id: REM_IDS[d], title: q[0], body: body,
+        channelId: CHANNEL, actionTypeId: 'MM_REMIND',
+        smallIcon: 'ic_stat_moni', iconColor: '#C6F24E',
+        // Inexact on purpose: exact alarms need a special permission on
+        // Android 14+, and asking for it opens a settings screen mid-launch.
+        isExactNotification: false,
+        schedule: { at: at, allowWhileIdle: true },
+        extra: { route: 'add/expense' }
+      });
+    }
+    if (list.length) await P.LocalNotifications.schedule({ notifications: list });
+    return { ok: true, count: list.length };
+  }
+
+  async function testReminder() {
+    if (!P.LocalNotifications) { if (typeof showToast === 'function') showToast('Notifikasi hanya ada di aplikasi Android.', 'info'); return; }
+    if (!(await hasPermission(true))) { if (typeof showToast === 'function') showToast('Izin notifikasi ditolak. Aktifkan di Pengaturan HP.', 'error'); return; }
+    await ensureChannel();
+    await P.LocalNotifications.schedule({ notifications: [{
+      id: 7100, title: 'Halo dari Moni!', body: 'Begini pengingat harianmu nanti. Tap "Catat sekarang" buat langsung nyatet.',
+      channelId: CHANNEL, actionTypeId: 'MM_REMIND', smallIcon: 'ic_stat_moni', iconColor: '#C6F24E',
+      isExactNotification: false, schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true }, extra: { route: 'add/expense' }
+    }] });
+    if (typeof showToast === 'function') showToast('Notifikasi tes muncul dalam 3 detik.', 'success');
+  }
+
+  /* ---------- Widget ---------- */
+  function pushWidget(data, s) {
+    if (!P.MoneyWidget || !data) return;
+    var fmt = typeof mmFormatIDRShort === 'function' ? mmFormatIDRShort : function (v) { return 'Rp ' + Math.round(v); };
+    var a = s && s.allowance;
+    var hidden = typeof AMOUNTS_HIDDEN !== 'undefined' && AMOUNTS_HIDDEN;
+    var leftLabel = 'Jatah hari ini', leftValue = '–';
+    if (a) {
+      if (a.balance <= 0) { leftValue = 'Saldo habis'; }
+      else if (a.todayBudget <= 0) { leftValue = 'Budget habis'; }
+      else if (s.left >= 0) { leftLabel = 'Sisa jatah hari ini'; leftValue = fmt(s.left); }
+      else { leftLabel = 'Lewat jatah hari ini'; leftValue = '−' + fmt(-s.left); }
+    }
+    var pct = a && a.spendTarget > 0 ? Math.round(a.spendSpent / a.spendTarget * 100) : -1;
+    var now = new Date();
+    var payload = {
+      mood: s ? s.mood : 'chill',
+      title: s ? s.title : 'MoneyMate',
+      sub: s ? s.sub : '',
+      leftLabel: leftLabel,
+      leftValue: hidden ? '••••••' : leftValue,
+      monthOut: hidden ? '••••' : fmt(data.totalExpense || 0),
+      budgetPct: pct,
+      streak: s ? s.streak : 0,
+      loggedToday: s ? s.loggedToday : false,
+      date: typeof localISODate === 'function' ? localISODate() : now.toISOString().slice(0, 10),
+      updatedAt: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
+    };
+    P.MoneyWidget.update({ data: JSON.stringify(payload) }).catch(function (e) { console.warn('[native] widget', e); });
+  }
+
+  /* ---------- Routing (widget button, notification action) ---------- */
+  function route(url) {
+    if (!url) return;
+    var m = String(url).match(/add\/(expense|income|transfer)/);
+    if (!m) return;
+    var type = m[1], tries = 0;
+    (function go() {
+      var ready = window.supabaseConnected && typeof mmShowActionSheet === 'function' &&
+        !(document.getElementById('authGate') && !document.getElementById('authGate').classList.contains('hidden'));
+      if (ready) {
+        if (typeof mmShowPage === 'function') mmShowPage('mmDashboardPage');
+        mmShowActionSheet(type);
+      } else if (tries++ < 40) setTimeout(go, 250);
+    })();
+  }
+
+  /* ---------- Back button ---------- */
+  var OVERLAYS = [
+    ['#mmAiSheet:not(.hidden)', function () { mmToggleAiChat(); }],
+    ['#mmSearchSheet:not(.hidden)', function () { mmCloseSearch(); }],
+    ['#mmTxDetailSheet:not(.hidden)', function () { mmCloseTxDetailDirect(); }],
+    ['#mmCategoryDetailSheet:not(.hidden)', function (el) { fxClose(el); }],
+    ['#mmActionSheet:not(.hidden)', function () { mmCloseActionSheet(); }],
+    ['.modal-backdrop:not(.hidden)', function (el) { closeModal(el.id); }],
+    ['.action-sheet-backdrop:not(.hidden)', function (el) { fxClose(el); }],
+    ['#edMobileDrawer:not(.hidden)', function () { toggleMobileNavDrawer(false); }]
+  ];
+  function onBack() {
+    for (var i = 0; i < OVERLAYS.length; i++) {
+      var el = document.querySelector(OVERLAYS[i][0]);
+      if (el) { try { OVERLAYS[i][1](el); } catch (e) { el.classList.add('hidden'); } return; }
+    }
+    var home = document.getElementById('mmDashboardPage');
+    var inMoney = !document.body.classList.contains('ws-invest');
+    if (inMoney && home && !home.classList.contains('active-page') && typeof mmShowPage === 'function') { mmShowPage('mmDashboardPage'); return; }
+    if (!inMoney && typeof switchWorkspace === 'function') { switchWorkspace(); return; }
+    if (P.App) P.App.minimizeApp();
+  }
+
+  /* ---------- Settings section ---------- */
+  function renderSettings() {
+    var box = document.getElementById('mmSetReminderBody');
+    if (!box) return;
+    var p = getPrefs();
+    var hh = String(p.hour).padStart(2, '0'), mm = String(p.minute).padStart(2, '0');
+    box.innerHTML =
+      '<div class="nt-row"><div class="nt-row-text"><strong>Pengingat harian</strong><span>Moni ngingetin kalau hari itu belum ada catatan</span></div>' +
+        '<label class="nt-switch"><input type="checkbox" id="ntOn" ' + (p.on ? 'checked' : '') + ' aria-label="Aktifkan pengingat harian"><span></span></label></div>' +
+      '<div class="nt-row"><div class="nt-row-text"><strong>Jam pengingat</strong><span>Setiap hari, di jam ini</span></div>' +
+        '<input type="time" class="nt-time" id="ntTime" value="' + hh + ':' + mm + '" aria-label="Jam pengingat"></div>' +
+      '<div class="nt-row"><div class="nt-row-text"><strong>Coba notifikasinya</strong><span>Kirim satu notifikasi contoh sekarang</span></div>' +
+        '<button type="button" class="nt-btn" id="ntTest">Tes</button></div>' +
+      '<div class="nt-preview">' + (typeof moniSVG === 'function' ? moniSVG('happy', { shadow: false }) : '') +
+        '<p><strong>Widget layar utama</strong>Tahan layar utama HP → Widget → MoneyMate. Widget menampilkan jatah hari ini, total keluar bulan ini, dan mood Moni.</p></div>' +
+      (isNative ? '' : '<p class="nt-note">Pengingat dan widget aktif di aplikasi Android MoneyMate. Di browser, pengaturan ini disimpan saja.</p>');
+    var on = document.getElementById('ntOn'), time = document.getElementById('ntTime'), test = document.getElementById('ntTest');
+    on.onchange = async function () {
+      var q = getPrefs(); q.on = on.checked; setPrefs(q);
+      var r = await scheduleReminders({ ask: true });
+      if (typeof showToast === 'function') {
+        if (!q.on) showToast('Pengingat dimatikan.', 'info');
+        else if (r.ok) showToast('Pengingat aktif tiap jam ' + String(q.hour).padStart(2, '0') + ':' + String(q.minute).padStart(2, '0') + '.', 'success');
+        else if (r.reason === 'permission') showToast('Izinkan notifikasi supaya Moni bisa ngingetin.', 'error');
+      }
+    };
+    time.onchange = async function () {
+      var parts = (time.value || '20:00').split(':');
+      var q = getPrefs(); q.hour = +parts[0] || 0; q.minute = +parts[1] || 0; setPrefs(q);
+      var r = await scheduleReminders({ ask: true });
+      if (typeof showToast === 'function' && r.ok) showToast('Pengingat dipindah ke jam ' + time.value + '.', 'success');
+    };
+    test.onclick = testReminder;
+  }
+
+  /* ---------- Boot ---------- */
+  async function boot() {
+    if (isNative) document.body.classList.add('is-native');
+    renderSettings();
+    if (!isNative) return;
+    try { if (P.StatusBar) { await P.StatusBar.setStyle({ style: 'DARK' }); } } catch (e) {}
+    if (P.App) {
+      P.App.addListener('backButton', onBack);
+      P.App.addListener('appUrlOpen', function (e) { route(e && e.url); });
+      P.App.addListener('resume', function () { if (typeof mmLoadDashboard === 'function' && window.supabaseConnected) mmLoadDashboard(true); });
+      try { var launch = await P.App.getLaunchUrl(); if (launch && launch.url) route(launch.url); } catch (e) {}
+    }
+    if (P.LocalNotifications) {
+      P.LocalNotifications.addListener('localNotificationActionPerformed', function (ev) {
+        var r = ev && ev.notification && ev.notification.extra && ev.notification.extra.route;
+        route('moneymate://' + (r || 'add/expense'));
+      });
+    }
+    // Schedule on every launch, even offline or before the data arrives
+    // (the dashboard reschedules with today's numbers once it loads).
+    // First run only: ask for the permission so the 20:00 default can fire.
+    var firstRun = !store().getItem('mm_notif_asked');
+    if (firstRun) store().setItem('mm_notif_asked', '1');
+    await scheduleReminders({ ask: firstRun });
+  }
+
+  window.MM_NATIVE = {
+    isNative: isNative,
+    onDashboard: function (data, state) {
+      lastState = state || null;
+      if (!isNative) return;
+      pushWidget(data, state);
+      scheduleReminders({ ask: false });
+    },
+    haptic: function (kind) {
+      if (P.Haptics) P.Haptics.impact({ style: kind === 'heavy' ? 'HEAVY' : kind === 'medium' ? 'MEDIUM' : 'LIGHT' }).catch(function () {});
+    },
+    scheduleReminders: scheduleReminders,
+    testReminder: testReminder,
+    renderSettings: renderSettings
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>

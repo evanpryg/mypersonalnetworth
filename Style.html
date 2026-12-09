@@ -36,65 +36,65 @@ html, body {
      DARK EDITORIAL FINANCE — Design Tokens
      Inspired by Wealthsimple, Linear, Revolut, and Stripe.
      Palette:
-       Background: #090F12
-       Surface: #111A1F
-       Secondary Surface: #172329
-       Elevated Surface: #1C2A30
-       Primary Text: #F2F5F3
-       Secondary Text: #93A19B
-       Muted Text: #687771
-       Accent: #00B88A
-       Income: #22B887
-       Expense: #E77979
+       Background: #0A0A0A
+       Surface: #151515
+       Secondary Surface: #1E1E1E
+       Elevated Surface: #262626
+       Primary Text: #F7F7F2
+       Secondary Text: #B4B4B4
+       Muted Text: #8A8A8A
+       Accent: #C6F24E
+       Income: #C6F24E
+       Expense: #FF6B6B
        Warning: #E8B45D
-       Border: #26343A
+       Border: #2A2A2A
      ============================================================ */
 
   /* Surfaces */
-  --bg: #090F12;
-  --bg-2: #111A1F;
-  --bg-card: #111A1F;
-  --bg-secondary: #172329;
-  --bg-elevated: #1C2A30;
-  --surface: #111A1F;
-  --surface-2: #172329;
-  --surface-elevated: #1C2A30;
-  --surface-card: #111A1F;
+  --bg: #0A0A0A;
+  --bg-2: #151515;
+  --bg-card: #151515;
+  --bg-secondary: #1E1E1E;
+  --bg-elevated: #262626;
+  --surface: #151515;
+  --surface-2: #1E1E1E;
+  --surface-elevated: #262626;
+  --surface-card: #151515;
 
-  --glass-bg: rgba(9, 15, 18, 0.94);
+  --glass-bg: rgba(10,10,10, 0.94);
   --glass-card: rgba(17, 26, 31, 0.96);
-  --glass-border: #26343A;
+  --glass-border: #2A2A2A;
 
   /* Typography Colors */
-  --text: #F2F5F3;
-  --text-primary: #F2F5F3;
-  --text-2: #93A19B;
-  --text-secondary: #93A19B;
-  --text-muted: #7E8D87; /* 5:1 on --bg-card (was 4:1, failed WCAG AA) */
-  --border: #26343A;
+  --text: #F7F7F2;
+  --text-primary: #F7F7F2;
+  --text-2: #B4B4B4;
+  --text-secondary: #B4B4B4;
+  --text-muted: #A3A3A3; /* 5:1 on --bg-card (was 4:1, failed WCAG AA) */
+  --border: #2A2A2A;
   --hairline: rgba(38, 52, 58, 0.6);
 
   /* Brand / Accent */
-  --accent: #00B88A;
-  --accent-strong: #009E76;
-  --accent-rgb: 0, 184, 138;
-  --accent2: #00B88A;
-  --on-accent: #090F12;
+  --accent: #C6F24E;
+  --accent-strong: #A9D63A;
+  --accent-rgb: 198, 242, 78;
+  --accent2: #C6F24E;
+  --on-accent: #0A0A0A;
 
-  --cta: #00B88A;
-  --cta-rgb: 0, 184, 138;
-  --on-cta: #090F12;
+  --cta: #C6F24E;
+  --cta-rgb: 198, 242, 78;
+  --on-cta: #0A0A0A;
 
   /* Semantic */
-  --income: #22B887;
-  --income-rgb: 34, 184, 135;
-  --success: #22B887;
-  --success-rgb: 34, 184, 135;
+  --income: #C6F24E;
+  --income-rgb: 198, 242, 78;
+  --success: #C6F24E;
+  --success-rgb: 198, 242, 78;
 
-  --expense: #E77979;
-  --expense-rgb: 231, 121, 121;
-  --error: #E77979;
-  --error-rgb: 231, 121, 121;
+  --expense: #FF6B6B;
+  --expense-rgb: 255, 107, 107;
+  --error: #FF6B6B;
+  --error-rgb: 255, 107, 107;
 
   --warning: #E8B45D;
   --warning-rgb: 232, 180, 93;
@@ -109,10 +109,10 @@ html, body {
   --radius-btn: 8px;
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
-  --accent-gradient: linear-gradient(90deg, #00B88A, #009E76);
-  --btn-gradient: linear-gradient(180deg, #00B88A, #009E76);
-  --cta-gradient: linear-gradient(180deg, #00B88A, #009E76);
-  --focus-ring: 0 0 0 2px rgba(0, 184, 138, 0.4);
+  --accent-gradient: linear-gradient(90deg, #C6F24E, #A9D63A);
+  --btn-gradient: linear-gradient(180deg, #C6F24E, #A9D63A);
+  --cta-gradient: linear-gradient(180deg, #C6F24E, #A9D63A);
+  --focus-ring: 0 0 0 2px rgba(198,242,78, 0.4);
 
   --font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
@@ -187,7 +187,7 @@ body {
 /* The root gets the dark colour too: any area the browser hasn't painted
    yet during a fast scroll shows this instead of default white. */
 html {
-  background-color: #0B1220;
+  background-color: #0A0A0A;
   background-color: var(--bg);
   /* Hitting the end of a scroll made Android Chrome stretch/bounce the page
      and paint the exposed edge in its default white canvas. The app has its
@@ -204,7 +204,7 @@ body { overscroll-behavior-y: none; }
    that layer's un-rastered tiles as white patches. */
 html {
   background:
-    #0B1220;
+    #0A0A0A;
 }
 
 ::selection {
@@ -7481,8 +7481,8 @@ body {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #26343A; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #35474f; }
+::-webkit-scrollbar-thumb { background: #2A2A2A; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3D3D3D; }
 
 /* Desktop Sidebar */
 .ed-desktop-sidebar {
@@ -7527,7 +7527,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--accent);
-  background: rgba(0, 184, 138, 0.12);
+  background: rgba(198,242,78, 0.12);
   padding: 2px 6px;
   border-radius: 4px;
   margin-left: 6px;
@@ -7545,7 +7545,7 @@ body {
   justify-content: center;
   gap: 8px;
   background: var(--accent);
-  color: #090F12;
+  color: #0A0A0A;
   border: none;
   border-radius: var(--radius-btn);
   padding: 11px 16px;
@@ -7691,7 +7691,7 @@ body {
 .ed-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(9, 15, 18, 0.75);
+  background: rgba(10,10,10, 0.75);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 200;
@@ -7791,7 +7791,7 @@ body {
 
 /* Header Adjustments */
 .workspace-header {
-  background: rgba(9, 15, 18, 0.94) !important;
+  background: rgba(10,10,10, 0.94) !important;
   border-bottom: 1px solid var(--border) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -7830,12 +7830,12 @@ body {
 
 .ws-action-icon-btn:hover {
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 /* Mobile Bottom Tabs */
 .bottom-tabs {
-  background: rgba(9, 15, 18, 0.95) !important;
+  background: rgba(10,10,10, 0.95) !important;
   border-top: 1px solid var(--border) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -7859,7 +7859,7 @@ body {
   height: 40px;
   border-radius: 50%;
   background: var(--accent);
-  color: #090F12;
+  color: #0A0A0A;
   display: grid;
   place-items: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
@@ -7875,7 +7875,7 @@ body {
 .tab-add-icon {
   width: 20px;
   height: 20px;
-  color: #090F12;
+  color: #0A0A0A;
   stroke-width: 2.2;
 }
 
@@ -8058,7 +8058,7 @@ body {
 .ed-header-btn:hover {
   background: var(--surface-2);
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-avatar-btn {
@@ -8139,7 +8139,7 @@ body {
 
 .ed-quick-btn:hover {
   background: var(--surface-3);
-  border-color: #3b4e57;
+  border-color: #474747;
   transform: translateY(-1px);
 }
 
@@ -8177,7 +8177,7 @@ body {
 
 .ed-sparkline-wrap:hover,
 .ed-sparkline-box:hover {
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-sparkline-head {
@@ -8343,7 +8343,7 @@ body {
 
 .hm-chip:hover {
   background: var(--surface-2) !important;
-  border-color: #3b4e57 !important;
+  border-color: #474747 !important;
 }
 
 .hm-chip-ic {
@@ -8390,7 +8390,7 @@ body {
 
 .ed-budget-card:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-bcard-head {
@@ -8424,10 +8424,10 @@ body {
   color: var(--text-secondary);
 }
 
-.ed-bcard-badge.is-ok { color: var(--income); background: rgba(34, 184, 135, 0.12); }
+.ed-bcard-badge.is-ok { color: var(--income); background: rgba(198,242,78, 0.12); }
 .ed-bcard-badge.is-warn { color: var(--warning); background: rgba(232, 180, 93, 0.14); }
-.ed-bcard-badge.is-over { color: var(--expense); background: rgba(231, 121, 121, 0.14); }
-.ed-bcard-badge.is-goal { color: var(--accent); background: rgba(0, 184, 138, 0.14); }
+.ed-bcard-badge.is-over { color: var(--expense); background: rgba(255,107,107, 0.14); }
+.ed-bcard-badge.is-goal { color: var(--accent); background: rgba(198,242,78, 0.14); }
 
 .ed-bcard-bar {
   width: 100%;
@@ -8630,7 +8630,7 @@ body {
 
 .ed-acc-card:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-acc-card-main {
@@ -8710,7 +8710,7 @@ body {
 .ed-btn-sm:hover {
   background: var(--surface-elevated);
   color: var(--text-primary);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 /* ============================================================
@@ -8931,7 +8931,7 @@ body {
 
 .ed-tx-row:hover {
   background: var(--surface-2);
-  border-color: #3b4e57;
+  border-color: #474747;
 }
 
 .ed-tx-left {
@@ -8993,8 +8993,8 @@ body {
   color: var(--text-muted);
 }
 
-.ed-tx-tag.is-income { color: var(--income); background: rgba(34, 184, 135, 0.1); }
-.ed-tx-tag.is-expense { color: var(--expense); background: rgba(231, 121, 121, 0.1); }
+.ed-tx-tag.is-income { color: var(--income); background: rgba(198,242,78, 0.1); }
+.ed-tx-tag.is-expense { color: var(--expense); background: rgba(255,107,107, 0.1); }
 .ed-tx-tag.is-transfer { color: var(--info); background: rgba(78, 168, 222, 0.1); }
 
 /* Settings Header & Profile */
@@ -9035,7 +9035,7 @@ body {
 /* Button & Form refinements */
 .btn-primary {
   background: var(--accent) !important;
-  color: #090F12 !important;
+  color: #0A0A0A !important;
   font-weight: 600 !important;
   border-radius: var(--radius-btn) !important;
   border: none !important;
@@ -9055,7 +9055,7 @@ body {
 
 .btn-ghost:hover {
   background: var(--surface-2) !important;
-  border-color: #3b4e57 !important;
+  border-color: #474747 !important;
 }
 
 .form-input, .auth-input {
@@ -9067,7 +9067,7 @@ body {
 
 .form-input:focus, .auth-input:focus {
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 2px rgba(0, 184, 138, 0.25) !important;
+  box-shadow: 0 0 0 2px rgba(198,242,78, 0.25) !important;
 }
 
 
@@ -9321,7 +9321,7 @@ body {
   overflow: hidden;
   padding: 16px 16px 14px;
   border-radius: 20px;
-  background: linear-gradient(165deg, #123329 0%, #0F1D21 58%, #111A1F 100%);
+  background: linear-gradient(165deg, #222A10 0%, #121212 58%, #151515 100%);
   border: 1px solid rgba(var(--accent-rgb), 0.24);
 }
 .hx-hero-glow {
@@ -9817,7 +9817,7 @@ button.ah-mrow:active { background: var(--surface-2); }
 }
 .ah-field input:focus { border-color: var(--accent); }
 .ah-primary {
-  min-height: 44px; border-radius: 12px; background: var(--accent); color: #07110D;
+  min-height: 44px; border-radius: 12px; background: var(--accent); color: #0E1206;
   font-size: 14px; font-weight: 650; transition: opacity var(--dur-fast), transform var(--dur-fast);
 }
 .ah-primary:active { opacity: 0.88; transform: scale(0.99); }
@@ -10047,23 +10047,9 @@ body:has(#mmHistoryPage.active-page) #mmFabContainer { display: none; }
    card for the next move, allocation and holdings as plain
    hairline lists. Namespace .iq-*; reuses .hx / .hq. Keep LAST.
    ============================================================ */
-.iq-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.iq-goal-chip {
-  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 58%;
-  font-size: 12px; font-weight: 600; color: var(--text-secondary);
-}
-.iq-goal-chip svg { width: 13px; height: 13px; flex: none; color: var(--accent); }
-.iq-goal-chip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .iq .iv-pl-amount { font-size: 13px; font-weight: 650; }
 .iq .iv-pl-amount.positive { color: var(--income); }
 .iq .iv-pl-amount.negative { color: var(--expense); }
-
-.iq-goal { margin-top: 16px; }
-.iq-goal-meta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-secondary); }
-.iq-goal-meta strong { font-size: 14px; font-weight: 700; color: var(--text); }
-.iq-goal-bar { height: 6px; margin: 8px 0 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
-.iq-goal-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.7s var(--ease-out); }
-.iq-goal-note { font-size: 12px; line-height: 1.5; color: var(--text-muted); text-wrap: pretty; }
 
 .iq-stats { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .iq-stats .hx-flow-item dd:nth-of-type(1) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -10359,7 +10345,7 @@ body:has(#mmHistoryPage.active-page) #mmFabContainer { display: none; }
   border: 1px solid rgba(var(--accent-rgb), 0.38);
   background: var(--surface-2);
   color: var(--accent);
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(9, 15, 18, 0.55);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(10,10,10, 0.55);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast), opacity var(--dur-fast);
@@ -10436,77 +10422,11 @@ body:has(#authGate:not(.hidden)) .ai-fab { display: none; }
 }
 
 /* ============================================================
-   INVESTMENT WORKSPACE THEME - "GOLD LEDGER"  (ui-ux-pro-max:
-   Fintech palette "gold trust" on deep navy)
-   Money Management stays emerald on teal-black; the Investment
-   Tracker switches the whole app to warm gold on cool navy, so
-   the two workspaces never look alike. Only tokens change -
-   every component already reads var(--accent) / var(--bg) etc.
-   body.ws-invest is toggled by switchWorkspace() (Script.html).
+   INVESTMENT WORKSPACE THEME
+   Was "Gold Ledger" (gold on navy). Both workspaces now share the
+   Fresh system in Style_Fresh.html (near-black, acid lime, sticker
+   controls); body.ws-invest only marks which ledger is open.
    ============================================================ */
-body.ws-invest {
-  --bg: #0B0E16;
-  --bg-2: #131826;
-  --bg-card: #131826;
-  --bg-secondary: #1A2030;
-  --bg-elevated: #212838;
-  --surface: #131826;
-  --surface-2: #1A2030;
-  --surface-elevated: #212838;
-  --surface-card: #131826;
-  --glass-bg: rgba(11, 14, 22, 0.94);
-  --glass-card: rgba(19, 24, 38, 0.96);
-  --glass-border: #283045;
-
-  --text: #F3F1EA;
-  --text-primary: #F3F1EA;
-  --text-2: #9DA5B6;
-  --text-secondary: #9DA5B6;
-  --text-muted: #8790A3;          /* 5.2:1 on --bg-card */
-  --border: #283045;
-  --hairline: rgba(40, 48, 69, 0.62);
-
-  --accent: #E8B44C;
-  --accent-strong: #D19E36;
-  --accent-rgb: 232, 180, 76;
-  --accent2: #E8B44C;
-  --on-accent: #17120A;
-  --cta: #E8B44C;
-  --cta-rgb: 232, 180, 76;
-  --on-cta: #17120A;
-
-  /* Gold is the accent here, so "warning" moves to orange. */
-  --warning: #F0894F;
-  --warning-rgb: 240, 137, 79;
-
-  --accent-gradient: linear-gradient(90deg, #E8B44C, #D19E36);
-  --btn-gradient: linear-gradient(180deg, #E8B44C, #D19E36);
-  --cta-gradient: linear-gradient(180deg, #E8B44C, #D19E36);
-  --focus-ring: 0 0 0 2px rgba(232, 180, 76, 0.45);
-
-  background: var(--bg);
-  color: var(--text);
-}
-body.ws-invest,
-body.ws-invest .app-shell,
-body.ws-invest .main-content { background-color: var(--bg); }
-body.ws-invest .workspace-header { background: rgba(11, 14, 22, 0.94) !important; }
-body.ws-invest .bottom-tabs { background: rgba(11, 14, 22, 0.95) !important; }
-body.ws-invest .ed-drawer-backdrop { background: rgba(11, 14, 22, 0.75); }
-body.ws-invest ::-webkit-scrollbar-thumb { background: #283045; }
-body.ws-invest .ai-fab { box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(11, 14, 22, 0.55); }
-/* The workspace name carries a small gold mark so the header says which
-   ledger is open even before the page content is read. */
-body.ws-invest #workspaceTitle::before {
-  content: "";
-  display: inline-block;
-  width: 8px; height: 8px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: var(--accent);
-  transform: rotate(45deg) translateY(-2px);
-}
-body.ws-invest .ws-dot.active { background: var(--accent); }
 
 /* ============================================================
    INVESTMENT - MONTHLY GROWTH CHART  (.ivg-*)

@@ -1,0 +1,15 @@
+{
+  "appId": "com.moneymate.app",
+  "appName": "MoneyMate",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0A0A0A",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_moni",
+      "iconColor": "#C6F24E"
+    }
+  }
+}

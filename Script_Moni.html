@@ -1,0 +1,267 @@
+<script>
+/* ============================================================
+   MONI — MoneyMate's mascot
+   A chubby lime coin with a savings sprout. One geometry, shared:
+   the web renders it as animated inline SVG, and
+   scripts/gen-moni-android.js turns the same layers into Android
+   vector drawables (widget, launcher icon, notification icon), so
+   the character looks identical everywhere.
+
+   Moni's mood is read from the month's real numbers (moniMood), so
+   the banner on Home and the home-screen widget say something true
+   about the money, not just "hello".
+   ============================================================ */
+var MONI_COLORS = {
+  ink: '#0A0A0A', body: '#C6F24E', shade: '#A9D63A', cheek: '#FF8FB1',
+  leaf: '#7BC74D', white: '#FFFFFF', drop: '#7CC8FF'
+};
+
+function moniEll(cx, cy, rx, ry) {
+  return 'M' + (cx - rx) + ' ' + cy + 'a' + rx + ' ' + ry + ' 0 1 0 ' + (2 * rx) + ' 0a' + rx + ' ' + ry + ' 0 1 0 ' + (-2 * rx) + ' 0Z';
+}
+
+/* Each layer: g (animation group), d (path), fill / stroke / sw / op.
+   'fx' fills use 'currentColor' so effects outside the body read on any
+   background (the generator maps it to a light ink for Android). */
+function moniLayers(mood) {
+  var C = MONI_COLORS, E = moniEll;
+  var armsUp = mood === 'party';
+  var L = [];
+  // arms (behind the body)
+  if (armsUp) {
+    L.push({ g: 'arms', d: E(17, 46, 6.5, 9), fill: C.body, stroke: C.ink, sw: 3 });
+    L.push({ g: 'arms', d: E(103, 46, 6.5, 9), fill: C.body, stroke: C.ink, sw: 3 });
+  } else {
+    L.push({ g: 'arms', d: E(17, 72, 6.5, 8.5), fill: C.body, stroke: C.ink, sw: 3 });
+    L.push({ g: 'arms', d: E(103, 72, 6.5, 8.5), fill: C.body, stroke: C.ink, sw: 3 });
+  }
+  // sprout
+  L.push({ g: 'sprout', d: 'M60 24C60 18 61 14 63 10', stroke: C.ink, sw: 3 });
+  L.push({ g: 'sprout', d: 'M63 12C68 4 78 4 82 8C78 14 70 16 63 12Z', fill: C.leaf, stroke: C.ink, sw: 2.5 });
+  L.push({ g: 'sprout', d: 'M61 14C56 8 48 8 45 11C49 16 55 17 61 14Z', fill: C.leaf, stroke: C.ink, sw: 2.5 });
+  // body
+  L.push({ g: 'body', d: 'M60 22C89 22 106 40 106 65C106 91 87 106 60 106C33 106 14 91 14 65C14 40 31 22 60 22Z', fill: C.body, stroke: C.ink, sw: 3.5 });
+  L.push({ g: 'body', d: 'M22 82C29 96 44 102 60 102C76 102 91 96 98 82C89 92 76 97 60 97C44 97 31 92 22 82Z', fill: C.shade });
+  L.push({ g: 'body', d: 'M30 50C33 40 41 32 51 29', stroke: C.white, sw: 4, op: 0.75 });
+  // cheeks
+  L.push({ g: 'body', d: E(36, 76, 6.5, 3.8), fill: C.cheek, op: 0.9 });
+  L.push({ g: 'body', d: E(84, 76, 6.5, 3.8), fill: C.cheek, op: 0.9 });
+
+  // eyes
+  var openEyes = function (small) {
+    var ry = small ? 7 : 8.5, rx = small ? 5.6 : 6.5;
+    L.push({ g: 'eyes', d: E(46, 61, rx, ry), fill: C.ink });
+    L.push({ g: 'eyes', d: E(74, 61, rx, ry), fill: C.ink });
+    L.push({ g: 'eyes', d: E(48.4, 57.6, 2.3, 2.3), fill: C.white });
+    L.push({ g: 'eyes', d: E(76.4, 57.6, 2.3, 2.3), fill: C.white });
+  };
+  var arcEyes = function (up) {
+    var q = up ? 53 : 66, y = up ? 63 : 60;
+    L.push({ g: 'face', d: 'M39 ' + y + 'Q46 ' + q + ' 53 ' + y, stroke: C.ink, sw: 3.5 });
+    L.push({ g: 'face', d: 'M67 ' + y + 'Q74 ' + q + ' 81 ' + y, stroke: C.ink, sw: 3.5 });
+  };
+  var sadBrows = function () {
+    L.push({ g: 'face', d: 'M38 50L51 45', stroke: C.ink, sw: 3 });
+    L.push({ g: 'face', d: 'M69 45L82 50', stroke: C.ink, sw: 3 });
+  };
+  var bigSmile = function (wide) {
+    var a = wide ? 46 : 49, b = wide ? 74 : 71, depth = wide ? 94 : 90;
+    L.push({ g: 'face', d: 'M' + a + ' 74Q60 ' + depth + ' ' + b + ' 74Q60 79 ' + a + ' 74Z', fill: C.ink, stroke: C.ink, sw: 2 });
+    L.push({ g: 'face', d: 'M54 82Q60 87 66 82Q60 79 54 82Z', fill: C.cheek });
+  };
+  var sparkle = function (x, y, s) {
+    L.push({ g: 'fx', d: 'M' + x + ' ' + (y - 6 * s) + 'L' + (x + 2 * s) + ' ' + (y - 2 * s) + 'L' + (x + 6 * s) + ' ' + y + 'L' + (x + 2 * s) + ' ' + (y + 2 * s) + 'L' + x + ' ' + (y + 6 * s) + 'L' + (x - 2 * s) + ' ' + (y + 2 * s) + 'L' + (x - 6 * s) + ' ' + y + 'L' + (x - 2 * s) + ' ' + (y - 2 * s) + 'Z', fill: 'currentColor' });
+  };
+
+  switch (mood) {
+    case 'happy':
+      arcEyes(true); bigSmile(false); sparkle(101, 28, 1); sparkle(19, 34, 0.7);
+      break;
+    case 'party':
+      arcEyes(true); bigSmile(true); sparkle(104, 22, 1.1); sparkle(14, 26, 0.9); sparkle(92, 10, 0.6);
+      break;
+    case 'worried':
+      openEyes(true); sadBrows();
+      L.push({ g: 'face', d: 'M50 82Q55 78 60 82Q65 86 70 82', stroke: C.ink, sw: 3.2 });
+      L.push({ g: 'fx', d: 'M94 36C94 36 88 44 88 48A6 6 0 0 0 100 48C100 44 94 36 94 36Z', fill: C.drop, stroke: C.ink, sw: 2 });
+      break;
+    case 'broke':
+      openEyes(true); sadBrows();
+      L.push({ g: 'face', d: 'M51 85Q60 75 69 85', stroke: C.ink, sw: 3.2 });
+      L.push({ g: 'face', d: 'M40 70C40 70 36 76 36 79A4 4 0 0 0 44 79C44 76 40 70 40 70Z', fill: C.drop, stroke: C.ink, sw: 1.8 });
+      break;
+    case 'sleepy':
+      arcEyes(false);
+      L.push({ g: 'face', d: E(60, 81, 3.6, 4.2), fill: C.ink });
+      L.push({ g: 'fx', d: 'M86 22H96L86 32H96', stroke: 'currentColor', sw: 2.6 });
+      L.push({ g: 'fx', d: 'M100 8H107L100 15H107', stroke: 'currentColor', sw: 2.2 });
+      break;
+    default: // chill
+      openEyes(false);
+      L.push({ g: 'face', d: 'M52 77Q60 84 68 77', stroke: C.ink, sw: 3.2 });
+  }
+  return L;
+}
+
+var MONI_MOODS = ['happy', 'chill', 'worried', 'broke', 'sleepy', 'party'];
+
+function moniSVG(mood, opts) {
+  opts = opts || {};
+  var layers = moniLayers(MONI_MOODS.indexOf(mood) >= 0 ? mood : 'chill');
+  var out = '', open = null;
+  layers.forEach(function (l) {
+    if (l.g !== open) {
+      if (open) out += '</g>';
+      out += '<g class="moni-' + l.g + '">';
+      open = l.g;
+    }
+    out += '<path d="' + l.d + '" fill="' + (l.fill || 'none') + '"' +
+      (l.stroke ? ' stroke="' + l.stroke + '" stroke-width="' + l.sw + '" stroke-linecap="round" stroke-linejoin="round"' : '') +
+      (l.op ? ' opacity="' + l.op + '"' : '') + '/>';
+  });
+  if (open) out += '</g>';
+  var label = opts.label ? ' role="img" aria-label="' + opts.label + '"' : ' aria-hidden="true"';
+  return '<svg class="moni moni-' + mood + (opts.cls ? ' ' + opts.cls : '') + '" viewBox="0 0 120 120"' + label + '>' +
+    (opts.shadow === false ? '' : '<ellipse class="moni-shadow" cx="60" cy="114" rx="30" ry="4.5"/>') +
+    '<g class="moni-bob">' + out + '</g></svg>';
+}
+
+/* ---------- Mood from the money ---------- */
+function moniStreak(txs) {
+  // Consecutive days with at least one entry, ending today (or yesterday,
+  // so the streak isn't "lost" before the user has had a chance today).
+  var days = {};
+  (txs || []).forEach(function (t) { if (t && t.date) days[t.date] = 1; });
+  var d = new Date();
+  var iso = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  if (!days[iso(d)]) d.setDate(d.getDate() - 1);
+  var n = 0;
+  while (days[iso(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function moniState(data) {
+  var fmtS = typeof mmFormatIDRShort === 'function' ? mmFormatIDRShort : function (v) { return 'Rp ' + Math.round(v).toLocaleString('id-ID'); };
+  var today = typeof localISODate === 'function' ? localISODate() : new Date().toISOString().slice(0, 10);
+  var txs = (data && data.monthTransactions) || [];
+  var todays = txs.filter(function (t) { return t.date === today; });
+  var incomeToday = todays.filter(function (t) { return t.type === 'Income'; }).reduce(function (s, t) { return s + (t.amount || 0); }, 0);
+  var loggedToday = todays.length > 0;
+  var hour = new Date().getHours();
+  var a = (data && typeof mmAllowance === 'function') ? mmAllowance(data) : null;
+  var left = a ? a.todayBudget - a.spentToday : 0;
+  var bp = a && a.spendTarget > 0 ? a.spendSpent / a.spendTarget : null;
+  var tp = a ? a.ctx.day / a.ctx.daysInMonth : 0;
+  var streak = moniStreak(txs);
+
+  var s = { mood: 'chill', title: '', sub: '', cta: null, loggedToday: loggedToday, streak: streak, left: left, allowance: a };
+  if (!data) {
+    s.title = 'Halo, aku Moni!'; s.sub = 'Lagi ngumpulin data keuanganmu…';
+    return s;
+  }
+  if (a && a.balance <= 0) {
+    s.mood = 'broke'; s.title = 'Saldo lagi kering kerontang';
+    s.sub = 'Catat pemasukan biar aku bisa hitung jatah harianmu.'; s.cta = 'income';
+  } else if (incomeToday > 0) {
+    s.mood = 'party'; s.title = 'Cuan masuk, mantap!';
+    s.sub = '+' + fmtS(incomeToday) + ' hari ini. Sisihkan dulu sebelum checkout ya.';
+  } else if ((bp !== null && bp > 1) || (a && a.todayBudget > 0 && left < 0)) {
+    s.mood = 'worried';
+    s.title = left < 0 ? 'Jajan hari ini kebablasan' : 'Budget belanja jebol';
+    s.sub = left < 0 ? 'Lewat ' + fmtS(-left) + ' dari jatah. Besok kita rem bareng ya.' : 'Belanja sudah ' + Math.round(bp * 100) + '% dari budget bulan ini.';
+  } else if (bp !== null && bp > tp + 0.08) {
+    s.mood = 'worried'; s.title = 'Pelan-pelan, jajannya ngebut';
+    s.sub = 'Budget terpakai ' + Math.round(bp * 100) + '%, bulan baru jalan ' + Math.round(tp * 100) + '%.';
+  } else if (!loggedToday && hour >= 17) {
+    s.mood = 'sleepy'; s.title = 'Hari ini belum nyatet apa-apa';
+    s.sub = 'Ada jajan yang kelewat? Catat sebelum lupa.'; s.cta = 'expense';
+  } else if (a && left >= 0 && a.todayBudget > 0) {
+    s.mood = (bp !== null && bp < tp - 0.08) ? 'happy' : 'chill';
+    s.title = s.mood === 'happy' ? 'Dompet aman, bestie!' : 'Santai, semua terkendali';
+    s.sub = 'Masih bisa jajan ' + fmtS(left) + ' hari ini.';
+  } else {
+    s.title = 'Santai, semua terkendali';
+    s.sub = loggedToday ? 'Catatan hari ini sudah masuk. Good job.' : 'Jangan lupa catat transaksi hari ini ya.';
+    if (!loggedToday) s.cta = 'expense';
+  }
+  return s;
+}
+
+var MONI_TAPS = {
+  happy: ['Hemat itu keren, no debat.', 'Aku bangga sama kamu!', 'Tabungan naik, mood naik.'],
+  chill: ['Halo! Aku Moni, penjaga dompetmu.', 'Catat kecil-kecil, hasilnya gede.', 'Tap Catat kalau habis jajan ya.'],
+  worried: ['Checkout-nya ditahan dulu ya...', 'Dompetku deg-degan nih.', 'Masak sendiri hari ini? Hehe.'],
+  broke: ['Tanggal tua vibes...', 'Puasa jajan dulu, bestie.', 'Semangat, gajian pasti datang!'],
+  sleepy: ['Zzz... eh, udah nyatet belum?', 'Aku ngantuk, tapi catatanmu kosong.', 'Satu catatan dulu, baru tidur.'],
+  party: ['Cuan! Cuan! Cuan!', 'Jangan lupa nabung dulu ya!', 'Traktir aku dong. Bercanda.']
+};
+
+/* ---------- Home banner ---------- */
+var MONI_LAST = null;
+function moniRenderBanner(data) {
+  var box = document.getElementById('moniBanner');
+  if (!box) return null;
+  var s = moniState(data);
+  MONI_LAST = s;
+  var cta = s.cta
+    ? '<button type="button" class="moni-cta" onclick="mmShowActionSheet(\'' + s.cta + '\')">' +
+      (typeof lucideIconSvg === 'function' ? lucideIconSvg('plus', 16) : '+') +
+      '<span>' + (s.cta === 'income' ? 'Catat pemasukan' : 'Catat sekarang') + '</span></button>'
+    : '';
+  var streak = s.streak > 0
+    ? '<span class="moni-streak">' + (typeof lucideIconSvg === 'function' ? lucideIconSvg('flame', 14) : '') +
+      '<span>Streak ' + s.streak + ' hari</span></span>'
+    : '<span class="moni-streak is-off"><span>Mulai streak hari ini</span></span>';
+  box.className = 'moni-banner is-' + s.mood;
+  box.innerHTML =
+    '<div class="moni-banner-text">' + streak +
+      '<p class="moni-title">' + escapeHtmlSafe(s.title) + '</p>' +
+      '<p class="moni-sub">' + escapeHtmlSafe(s.sub) + '</p>' + cta +
+    '</div>' +
+    '<button type="button" class="moni-stage" onclick="moniPoke(this)" aria-label="Moni, maskot MoneyMate. Ketuk untuk menyapa">' +
+      moniSVG(s.mood) + '<span class="moni-bubble" role="status" aria-live="polite"></span>' +
+    '</button>';
+  return s;
+}
+
+function escapeHtmlSafe(s) {
+  return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+}
+
+/* Lines for the Investment target banner (same Moni, portfolio talk). */
+var MONI_TAPS_INVEST = {
+  happy: ['Portofolio hijau, mantap!', 'Konsisten setor, biar bunganya berbunga.', 'Cek alokasi sebulan sekali cukup.'],
+  chill: ['Pelan-pelan asal rutin.', 'Investasi itu maraton, bukan sprint.', 'Catat setoran pertamamu yuk.'],
+  worried: ['Pasar lagi merah, tarik napas dulu.', 'Turun sementara itu biasa.', 'Tetap ikuti rencanamu ya.'],
+  broke: ['Aduh, merah banget...', 'Fokus ke tujuan jangka panjang.', 'Tenang, aku temenin.'],
+  party: ['Cuan! Cuan! Cuan!', 'Target makin dekat!', 'Traktir aku dong. Bercanda.']
+};
+
+var MONI_TAP_I = 0;
+function moniPoke(stage) {
+  var invest = stage.dataset && stage.dataset.moni === 'invest';
+  var mood = (stage.dataset && stage.dataset.mood) || (MONI_LAST && MONI_LAST.mood) || 'chill';
+  var taps = invest ? MONI_TAPS_INVEST : MONI_TAPS;
+  var list = taps[mood] || taps.chill || MONI_TAPS.chill;
+  var bubble = stage.querySelector('.moni-bubble');
+  if (bubble) {
+    bubble.textContent = list[MONI_TAP_I++ % list.length];
+    bubble.classList.remove('show'); void bubble.offsetWidth; bubble.classList.add('show');
+    clearTimeout(stage._t);
+    stage._t = setTimeout(function () { bubble.classList.remove('show'); }, 2600);
+  }
+  var svg = stage.querySelector('.moni');
+  if (svg) { svg.classList.remove('poke'); void svg.offsetWidth; svg.classList.add('poke'); }
+  if (window.MM_NATIVE && MM_NATIVE.haptic) MM_NATIVE.haptic('light');
+}
+
+/* Small Moni faces elsewhere in the app (AI bubble). */
+function moniDecorate() {
+  var fab = document.getElementById('aiFab');
+  if (fab && !fab.querySelector('.moni')) {
+    var open = fab.querySelector('.ai-fab-open');
+    if (open) open.outerHTML = moniSVG('chill', { cls: 'ai-fab-open moni-mini', shadow: false });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', moniDecorate); else moniDecorate();
+</script>

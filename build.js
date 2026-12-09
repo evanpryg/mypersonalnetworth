@@ -104,7 +104,63 @@ function compile() {
     console.log(`   copied ${copied} static file(s) from public/`);
   }
 
+  copyVendor(rootDir, distDir);
+
   console.log('✅ App compiled successfully to dist/index.html');
+}
+
+// Libraries and fonts ship inside the app (dist/vendor) instead of coming
+// from CDNs: the Android app then starts offline-ready and never waits on a
+// slow CDN before Supabase, the charts or the icons exist. Versions are
+// pinned by package-lock.json (`npm ci` before building).
+function copyVendor(rootDir, distDir) {
+  const nm = path.join(rootDir, 'node_modules');
+  const out = path.join(distDir, 'vendor');
+  const scripts = {
+    'supabase.js': '@supabase/supabase-js/dist/umd/supabase.js',
+    'apexcharts.min.js': 'apexcharts/dist/apexcharts.min.js',
+    'lucide.min.js': 'lucide/dist/umd/lucide.min.js',
+  };
+  fs.mkdirSync(out, { recursive: true });
+  for (const [name, rel] of Object.entries(scripts)) {
+    const src = path.join(nm, rel);
+    if (!fs.existsSync(src)) {
+      console.error(`Error: ${rel} missing — run "npm ci" first.`);
+      process.exit(1);
+    }
+    fs.copyFileSync(src, path.join(out, name));
+  }
+
+  // Fonts: take fontsource's CSS, copy only the files it references,
+  // and give the families the plain names the stylesheet uses.
+  const fonts = [
+    { out: 'bricolage.css', family: ['Bricolage Grotesque Variable', 'Bricolage Grotesque'],
+      css: ['@fontsource-variable/bricolage-grotesque/opsz.css'] },
+    { out: 'jakarta.css', family: null,
+      css: [400, 500, 600, 700, 800].map((w) => `@fontsource/plus-jakarta-sans/${w}.css`) },
+  ];
+  const fontDir = path.join(out, 'fonts');
+  fs.mkdirSync(path.join(fontDir, 'files'), { recursive: true });
+  for (const f of fonts) {
+    let css = '';
+    for (const rel of f.css) {
+      const cssPath = path.join(nm, rel);
+      let text = fs.readFileSync(cssPath, 'utf8');
+      // Indonesian needs Latin only; drop Cyrillic/Vietnamese/etc. subsets.
+      text = text.split(/(?=\/\* )/).filter((block) => /-latin-(ext-)?/.test(block.split('\n')[0])).join('');
+      text = text.replace(/url\(\.\/files\/([^)]+)\)/g, (m, file) => {
+        const src = path.join(path.dirname(cssPath), 'files', file);
+        if (file.endsWith('.woff2') && fs.existsSync(src)) fs.copyFileSync(src, path.join(fontDir, 'files', file));
+        return `url(./files/${file})`;
+      });
+      css += text;
+    }
+    if (f.family) css = css.split(`'${f.family[0]}'`).join(`'${f.family[1]}'`);
+    // woff fallbacks are not copied; every supported WebView reads woff2.
+    css = css.replace(/, url\(\.\/files\/[^)]+\.woff\) format\('woff'\)/g, '');
+    fs.writeFileSync(path.join(fontDir, f.out), css, 'utf8');
+  }
+  console.log('   bundled vendor scripts and fonts into dist/vendor');
 }
 
 compile();

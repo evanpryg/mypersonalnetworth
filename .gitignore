@@ -35,3 +35,8 @@ dist/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local tooling output
+.gradle-first.log
+.taste-skill/
+.gradle-home/

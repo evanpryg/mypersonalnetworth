@@ -40,7 +40,7 @@ function mmShowActionSheet(type) {
   document.getElementById('txNotesInput').value = '';
 
   // Show sheet
-  document.getElementById('mmActionSheet').classList.remove('hidden');
+  fxOpen('mmActionSheet');
 
   // Deliberately not auto-focusing the amount field: on a phone that forces
   // the keyboard open over the sheet before the user has picked anything.
@@ -53,8 +53,11 @@ function mmShowActionSheet(type) {
 }
 
 function mmCloseActionSheet() {
-  document.getElementById('mmActionSheet').classList.add('hidden');
+  fxClose('mmActionSheet');
 }
+
+const TX_SAVE_LABEL = { expense: 'Simpan pengeluaran', income: 'Simpan pemasukan', transfer: 'Simpan transfer' };
+function txSaveLabel() { return TX_SAVE_LABEL[TX_TYPE] || 'Simpan'; }
 
 function mmCloseActionSheetBackdrop(event) {
   if (event.target === event.currentTarget) mmCloseActionSheet();
@@ -63,9 +66,14 @@ function mmCloseActionSheetBackdrop(event) {
 /* === TYPE SWITCHING === */
 function txSwitchType(type) {
   TX_TYPE = type;
-  document.querySelectorAll('.tx-type-tab').forEach(t => {
-    t.classList.toggle('active', t.dataset.type === type);
+  document.querySelectorAll('#txTypeTabs .tx-type-tab').forEach(t => {
+    const on = t.dataset.type === type;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  fxSheetTone('mmActionSheet', type);
+  const txSave = document.getElementById('txSaveBtn');
+  if (txSave && !txSave.disabled) txSave.textContent = txSaveLabel();
 
   // Show/hide transfer sections
   const catSection = document.getElementById('txCategorySection');
@@ -86,7 +94,7 @@ function txSwitchType(type) {
     subSection.style.display = TX_SELECTED_CATEGORY ? 'block' : 'none';
     accToSection.style.display = 'none';
     if (dirSection) dirSection.style.display = 'none';
-    accLabel.textContent = 'Account';
+    accLabel.textContent = 'Rekening';
   }
 
   TX_SELECTED_ACCOUNT = '';
@@ -110,22 +118,18 @@ function txUpdateTransferDirUI() {
   const dirChips = document.querySelectorAll('#txTransferDirChips .tx-chip');
 
   dirChips.forEach(chip => {
-    const isActive =
-      (chip.textContent.includes('Account → Account') && TX_TRANSFER_DIR === 'mm-to-mm') ||
-      (chip.textContent.includes('Account → Invest') && TX_TRANSFER_DIR === 'mm-to-invest') ||
-      (chip.textContent.includes('Invest → Account') && TX_TRANSFER_DIR === 'invest-to-mm');
-    chip.classList.toggle('active', isActive);
+    chip.classList.toggle('active', chip.dataset.dir === TX_TRANSFER_DIR);
   });
 
   if (TX_TRANSFER_DIR === 'mm-to-mm') {
-    if (accLabel) accLabel.textContent = 'From Account';
-    if (accToLabel) accToLabel.textContent = 'To Account';
+    if (accLabel) accLabel.textContent = 'Dari rekening';
+    if (accToLabel) accToLabel.textContent = 'Ke rekening';
   } else if (TX_TRANSFER_DIR === 'mm-to-invest') {
-    if (accLabel) accLabel.textContent = 'From Account';
-    if (accToLabel) accToLabel.textContent = 'To Platform (Invest)';
+    if (accLabel) accLabel.textContent = 'Dari rekening';
+    if (accToLabel) accToLabel.textContent = 'Ke platform investasi';
   } else if (TX_TRANSFER_DIR === 'invest-to-mm') {
-    if (accLabel) accLabel.textContent = 'From Platform (Invest)';
-    if (accToLabel) accToLabel.textContent = 'To Account';
+    if (accLabel) accLabel.textContent = 'Dari platform investasi';
+    if (accToLabel) accToLabel.textContent = 'Ke rekening';
   }
 }
 
@@ -139,9 +143,9 @@ function txUpdateDateDisplay() {
   const yesterday = localISODate(new Date(Date.now() - 86400000));
 
   if (val === today) {
-    labelEl.textContent = 'Today';
+    labelEl.textContent = 'Hari ini';
   } else if (val === yesterday) {
-    labelEl.textContent = 'Yesterday';
+    labelEl.textContent = 'Kemarin';
   } else {
     labelEl.textContent = '';
   }
@@ -282,8 +286,9 @@ function txRenderAccounts() {
     // From: investment platforms
     container.innerHTML = platforms.map(p => {
       const isActive = TX_SELECTED_ACCOUNT === p;
-      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#8b5cf6" onclick="txSelectAccount('${jsStr(p)}')">
-        <span>📈 ${escapeHtml(p)}</span>
+      return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccount('${jsStr(p)}')">
+        <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+        <span>${escapeHtml(p)}</span>
       </button>`;
     }).join('');
   } else {
@@ -302,8 +307,9 @@ function txRenderAccounts() {
       // To: investment platforms
       containerTo.innerHTML = platforms.map(p => {
         const isActive = TX_SELECTED_ACCOUNT_TO === p;
-        return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:#3b82f6" onclick="txSelectAccountTo('${jsStr(p)}')">
-          <span>📈 ${escapeHtml(p)}</span>
+        return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccountTo('${jsStr(p)}')">
+          <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+          <span>${escapeHtml(p)}</span>
         </button>`;
       }).join('');
     } else {
@@ -418,22 +424,22 @@ function txSubmit() {
 
   const btn = document.getElementById('txSaveBtn');
   btn.disabled = true;
-  btn.textContent = 'Saving...';
+  btn.textContent = 'Menyimpan…';
 
   google.script.run
     .withSuccessHandler(result => {
-      btn.disabled = false;
-      btn.textContent = 'Save Transaction';
       if (result && result.success) {
-        // Success animation
-        btn.textContent = '✓ Saved!';
-        btn.style.background = 'var(--success)';
+        // Stays disabled until the sheet closes, so a second tap cannot
+        // log the same expense twice.
+        btn.textContent = 'Tersimpan';
+        btn.classList.add('is-saved');
         // A short buzz confirms the save without the user having to read the
         // button — logging an expense is usually a glance, not a stare.
         if (navigator.vibrate) navigator.vibrate(12);
         setTimeout(() => {
-          btn.textContent = 'Save Transaction';
-          btn.style.background = '';
+          btn.disabled = false;
+          btn.classList.remove('is-saved');
+          btn.textContent = txSaveLabel();
           mmCloseActionSheet();
         }, 800);
 
@@ -445,12 +451,14 @@ function txSubmit() {
         MM_SEARCH_CACHE = null;
         mmLoadDashboard();
       } else {
+        btn.disabled = false;
+        btn.textContent = txSaveLabel();
         showToast('Gagal menyimpan.', 'error');
       }
     })
     .withFailureHandler(err => {
       btn.disabled = false;
-      btn.textContent = 'Save Transaction';
+      btn.textContent = txSaveLabel();
       showToast(err.message || 'Gagal.', 'error');
     })
     .mmAddTransaction(payload);

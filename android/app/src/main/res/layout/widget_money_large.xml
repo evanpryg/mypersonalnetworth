@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MoneyMate widget, large (three rows or taller). Reads top to bottom like
+     the Moni banner: Moni's line and a big Moni, the figure set large, the
+     month's context, then a full-width button to log an expense. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_pink"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="23dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-black"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:lineSpacingMultiplier="0.95"
+                android:maxLines="3"
+                android:text="Halo, aku Moni!"
+                android:textColor="@color/widget_ink"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/w_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="Jatah hari ini"
+                android:textColor="@color/widget_ink_soft"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/w_moni"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="Moni"
+            android:maxWidth="150dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/moni_chill" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_value"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:autoSizeMaxTextSize="48sp"
+        android:autoSizeMinTextSize="22sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="sans-serif-black"
+        android:gravity="start|center_vertical"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.035"
+        android:maxLines="1"
+        android:text="Rp 0"
+        android:textColor="@color/widget_ink" />
+
+    <TextView
+        android:id="@+id/w_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="2"
+        android:text="Keluar bulan ini Rp 0"
+        android:textColor="@color/widget_ink_soft"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/w_add"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/widget_btn"
+        android:contentDescription="Catat pengeluaran"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center"
+        android:text="+ Catat pengeluaran"
+        android:textColor="@color/widget_lime"
+        android:textSize="15sp" />
+</LinearLayout>
