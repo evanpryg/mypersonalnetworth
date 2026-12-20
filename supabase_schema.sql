@@ -112,6 +112,23 @@ CREATE TABLE IF NOT EXISTS mm_summary (
 );
 CREATE INDEX IF NOT EXISTS idx_mm_summary_year ON mm_summary(period_year);
 
+-- 10b. trading_pnl Table — Trading PnL Calendar (inside Investment Tracker)
+--      Positive amount = profit, negative amount = loss (in IDR).
+--      Sum of all Active rows is included in totalPortfolioValueIDR.
+CREATE TABLE IF NOT EXISTS trading_pnl (
+  id SERIAL PRIMARY KEY,
+  timestamp TIMESTAMPTZ DEFAULT NOW(),
+  date DATE NOT NULL,
+  amount NUMERIC NOT NULL,
+  market VARCHAR DEFAULT '',
+  pair VARCHAR DEFAULT '',
+  platform VARCHAR DEFAULT '',
+  notes TEXT DEFAULT '',
+  status VARCHAR DEFAULT 'Active'
+);
+CREATE INDEX IF NOT EXISTS trading_pnl_date_idx ON trading_pnl (date);
+CREATE INDEX IF NOT EXISTS trading_pnl_status_idx ON trading_pnl (status);
+
 -- Create Indexes for performance optimization
 CREATE INDEX IF NOT EXISTS idx_transactions_status ON transactions(status);
 CREATE INDEX IF NOT EXISTS idx_mm_transactions_status ON mm_transactions(status);
@@ -163,3 +180,4 @@ ALTER TABLE mm_transactions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE mm_categories DISABLE ROW LEVEL SECURITY;
 ALTER TABLE mm_allocation DISABLE ROW LEVEL SECURITY;
 ALTER TABLE mm_summary DISABLE ROW LEVEL SECURITY;
+ALTER TABLE trading_pnl DISABLE ROW LEVEL SECURITY;

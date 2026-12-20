@@ -1,0 +1,772 @@
+<script>
+/* ============================================================
+   TRADING PnL CALENDAR (inside Investment Tracker)
+   - Calendar aggregates realized trading PnL per day.
+   - Recap metrics: monthly net, cumulative net, daily winrate,
+     trade winrate, profit factor, avg win/loss, best/worst day,
+     weekly subtotals, and multi-month PnL trend bars.
+   - Cumulative net PnL is included directly in Investment Tracker's
+     totalPortfolioValueIDR (computed in DB_API.getDashboardData).
+   ============================================================ */
+
+let PNL_STATE = null;          // { ready, entries: [] }
+let PNL_MONTH = pnlMonthKey(localISODate());
+let PNL_DAY = null;            // 'YYYY-MM-DD' when a day is selected
+let PNL_RECAP_SCOPE = 'month'; // 'month' | 'all'
+let PNL_EDIT_ID = null;
+let PNL_SIDE = 'profit';       // 'profit' | 'loss'
+let PNL_MARKET = '';
+let PNL_PLATFORM = '';
+
+const PNL_MARKETS = ['Crypto', 'Saham', 'Forex', 'Gold', 'Futures', 'Lainnya'];
+const PNL_DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+/* --- Helpers --- */
+function pnlMonthKey(iso) { return String(iso || '').slice(0, 7); }
+function pnlShiftMonth(key, delta) {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+function pnlMonthLabel(key, short) {
+  const [y, m] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat('id-ID', short ? { month: 'short' } : { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+}
+function pnlDateLabel(iso, withYear) {
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat('id-ID', withYear
+    ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
+    : { day: 'numeric', month: 'short' }).format(d);
+}
+function pnlSignedFull(v) {
+  if (typeof AMOUNTS_HIDDEN !== 'undefined' && AMOUNTS_HIDDEN) return '••••••';
+  const n = Math.round(Number(v) || 0);
+  const body = 'Rp ' + Math.abs(n).toLocaleString('id-ID');
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + body;
+}
+function pnlSignedShort(v) {
+  if (typeof AMOUNTS_HIDDEN !== 'undefined' && AMOUNTS_HIDDEN) return '••••';
+  const n = Number(v) || 0;
+  const abs = Math.abs(n);
+  const dec = (x) => x.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+  let t;
+  if (abs >= 1e9) t = dec(abs / 1e9) + 'M';
+  else if (abs >= 1e6) t = (abs >= 1e7 ? Math.round(abs / 1e6) : dec(abs / 1e6)) + 'jt';
+  else if (abs >= 1e3) t = Math.round(abs / 1e3) + 'rb';
+  else t = String(Math.round(abs));
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + t;
+}
+function pnlPct(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return (Number(v)).toFixed(1).replace(/\.0$/, '').replace('.', ',') + '%';
+}
+function pnlTone(v) { return v > 0 ? 'is-win' : v < 0 ? 'is-loss' : 'is-be'; }
+
+/* --- Stats engine --- */
+function pnlComputeStats(entries) {
+  const byDay = {};
+  let totalNet = 0, grossWin = 0, grossLoss = 0;
+  let winTrades = 0, lossTrades = 0;
+
+  entries.forEach(e => {
+    const amt = Number(e.amount) || 0;
+    totalNet += amt;
+    if (amt > 0) { grossWin += amt; winTrades++; }
+    else if (amt < 0) { grossLoss += Math.abs(amt); lossTrades++; }
+    if (!byDay[e.date]) byDay[e.date] = { date: e.date, net: 0, count: 0, entries: [] };
+    byDay[e.date].net += amt;
+    byDay[e.date].count++;
+    byDay[e.date].entries.push(e);
+  });
+
+  let winDays = 0, lossDays = 0, beDays = 0;
+  let bestDay = null, worstDay = null;
+  let winDaySum = 0, lossDaySum = 0;
+
+  Object.values(byDay).forEach(d => {
+    if (d.net > 0) { winDays++; winDaySum += d.net; }
+    else if (d.net < 0) { lossDays++; lossDaySum += Math.abs(d.net); }
+    else beDays++;
+    if (!bestDay || d.net > bestDay.net) bestDay = d;
+    if (!worstDay || d.net < worstDay.net) worstDay = d;
+  });
+
+  const decidedDays = winDays + lossDays;
+  const decidedTrades = winTrades + lossTrades;
+  const winRateDays = decidedDays > 0 ? (winDays / decidedDays) * 100 : null;
+  const winRateTrades = decidedTrades > 0 ? (winTrades / decidedTrades) * 100 : null;
+  const profitFactor = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? Infinity : null);
+  const avgWinDay = winDays > 0 ? winDaySum / winDays : 0;
+  const avgLossDay = lossDays > 0 ? -lossDaySum / lossDays : 0;
+
+  // Current streak (based on chronological trading days in this set)
+  const dayKeys = Object.keys(byDay).sort();
+  let streakType = null, streakCount = 0;
+  for (let i = dayKeys.length - 1; i >= 0; i--) {
+    const net = byDay[dayKeys[i]].net;
+    if (net === 0) continue;
+    const t = net > 0 ? 'win' : 'loss';
+    if (!streakType) { streakType = t; streakCount = 1; }
+    else if (streakType === t) streakCount++;
+    else break;
+  }
+
+  return {
+    byDay,
+    totalNet,
+    grossWin,
+    grossLoss,
+    winTrades,
+    lossTrades,
+    totalTrades: entries.length,
+    winDays,
+    lossDays,
+    beDays,
+    activeDays: dayKeys.length,
+    winRateDays,
+    winRateTrades,
+    profitFactor,
+    avgWinDay,
+    avgLossDay,
+    bestDay: bestDay && bestDay.net > 0 ? bestDay : null,
+    worstDay: worstDay && worstDay.net < 0 ? worstDay : null,
+    streakType,
+    streakCount
+  };
+}
+
+/* --- Load & Render --- */
+function pnlLoad(force) {
+  const root = document.getElementById('pnlPageRoot');
+  if (!root) return;
+  if (!window.supabaseConnected) {
+    root.innerHTML = '<div class="pnl-setup"><h3>Database belum terhubung</h3><p>Atur koneksi Supabase di Pengaturan untuk mulai mencatat PnL trading.</p></div>';
+    return;
+  }
+  if (!force && PNL_STATE) {
+    pnlRender();
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(data => {
+      PNL_STATE = data || { ready: false, entries: [] };
+      pnlRender();
+    })
+    .withFailureHandler(err => {
+      console.error('PnL load error:', err);
+      root.innerHTML = `<div class="pnl-setup"><h3>Gagal memuat PnL Trading</h3><p>${escapeHtml(err.message || String(err))}</p><button type="button" class="btn-primary" onclick="pnlLoad(true)">Coba lagi</button></div>`;
+    })
+    .pnlGetData();
+}
+
+function pnlShiftMonthGo(delta) {
+  PNL_MONTH = pnlShiftMonth(PNL_MONTH, delta);
+  if (PNL_DAY && pnlMonthKey(PNL_DAY) !== PNL_MONTH) PNL_DAY = null;
+  pnlRender();
+}
+
+function pnlJumpMonth(key) {
+  PNL_MONTH = key;
+  if (PNL_DAY && pnlMonthKey(PNL_DAY) !== key) PNL_DAY = null;
+  pnlRender();
+}
+
+function pnlJumpToday() {
+  const today = localISODate();
+  PNL_MONTH = pnlMonthKey(today);
+  PNL_DAY = today;
+  pnlRender();
+}
+
+function pnlSelectDay(iso) {
+  PNL_DAY = PNL_DAY === iso ? null : iso;
+  pnlRender();
+}
+
+function pnlSetRecapScope(scope) {
+  PNL_RECAP_SCOPE = scope;
+  pnlRender();
+}
+
+function pnlRender() {
+  const root = document.getElementById('pnlPageRoot');
+  if (!root) return;
+
+  if (!PNL_STATE) {
+    root.innerHTML = '<div class="empty-state">Memuat kalender PnL…</div>';
+    return;
+  }
+
+  if (!PNL_STATE.ready) {
+    root.innerHTML = `
+      <header class="ah-top">
+        <div class="ah-top-text">
+          <h2 class="ah-title">PnL Trading</h2>
+          <p class="ah-sub">Kalender profit &amp; loss harian</p>
+        </div>
+      </header>
+      <div class="pnl-setup">
+        <span class="pnl-setup-ic" aria-hidden="true"><i data-lucide="database"></i></span>
+        <h3>Tabel Trading PnL belum aktif</h3>
+        <p>Jalankan file migrasi <code>migrations/006_trading_pnl.sql</code> sekali di Supabase → SQL Editor. Setelah itu, muat ulang halaman ini untuk mulai mencatat profit &amp; loss trading harianmu.</p>
+        <p>Total net PnL akan otomatis masuk ke dalam hitungan <strong>Nilai Portofolio</strong> di Dashboard Investasi.</p>
+        <button type="button" class="btn-primary" onclick="pnlLoad(true)">Muat ulang</button>
+      </div>`;
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+    return;
+  }
+
+  const allEntries = PNL_STATE.entries || [];
+  const monthEntries = allEntries.filter(e => pnlMonthKey(e.date) === PNL_MONTH);
+  const allStats = pnlComputeStats(allEntries);
+  const monthStats = pnlComputeStats(monthEntries);
+  const recapStats = PNL_RECAP_SCOPE === 'all' ? allStats : monthStats;
+
+  const [year, month] = PNL_MONTH.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const lead = (new Date(year, month - 1, 1).getDay() + 6) % 7; // Monday-first
+  const today = localISODate();
+
+  // Intensity scale for calendar cells based on largest |daily net| in this month
+  const maxAbsDay = Object.values(monthStats.byDay).reduce((m, d) => Math.max(m, Math.abs(d.net)), 0) || 1;
+
+  // Build calendar cells + weekly buckets
+  const weeks = [];
+  let curWeek = { num: 1, net: 0, days: 0, win: 0, loss: 0 };
+  let cellsHtml = PNL_DOW.map((d, i) => `<div class="pnl-cal-dow${i > 4 ? ' is-wknd' : ''}" aria-hidden="true">${d}</div>`).join('');
+  for (let i = 0; i < lead; i++) cellsHtml += '<div class="pnl-cell is-empty" aria-hidden="true"></div>';
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const info = monthStats.byDay[iso];
+    const isToday = iso === today;
+    const isFuture = iso > today;
+    const isSel = PNL_DAY === iso;
+
+    let cls = 'pnl-cell';
+    let netHtml = '';
+    let cntHtml = '';
+    let aria = `${pnlDateLabel(iso, true)}`;
+
+    if (info) {
+      const ratio = Math.abs(info.net) / maxAbsDay;
+      const lvl = ratio >= 0.65 ? ' lvl-3' : ratio >= 0.30 ? ' lvl-2' : '';
+      const tone = pnlTone(info.net);
+      cls += ` ${tone}${lvl}`;
+      netHtml = `<span class="pnl-cell-net ${info.net === 0 ? 'is-zero' : tone}">${info.net === 0 ? 'BE' : pnlSignedShort(info.net)}</span>`;
+      if (info.count > 1) cntHtml = `<span class="pnl-cell-cnt">${info.count}</span>`;
+      aria += `, ${info.count} trade, net ${pnlSignedFull(info.net)}`;
+
+      curWeek.net += info.net;
+      curWeek.days++;
+      if (info.net > 0) curWeek.win++;
+      else if (info.net < 0) curWeek.loss++;
+    } else {
+      if (isFuture) cls += ' is-future';
+      netHtml = `<span class="pnl-cell-net is-zero">${isFuture ? '' : '·'}</span>`;
+      aria += ', tidak ada catatan';
+    }
+
+    if (isToday) cls += ' is-today';
+    if (isSel) cls += ' is-selected';
+
+    cellsHtml += `
+      <button type="button" class="${cls}" aria-pressed="${isSel}" aria-label="${escapeHtml(aria)}" onclick="pnlSelectDay('${iso}')">
+        ${cntHtml}
+        <span class="pnl-cell-num">${day}</span>
+        ${netHtml}
+      </button>`;
+
+    // Close week on Sunday or last day of month
+    const colIdx = (lead + day - 1) % 7;
+    if (colIdx === 6 || day === daysInMonth) {
+      weeks.push(curWeek);
+      curWeek = { num: weeks.length + 1, net: 0, days: 0, win: 0, loss: 0 };
+    }
+  }
+
+  const weeksHtml = weeks.map(w => `
+    <div class="pnl-week-pill ${w.days ? pnlTone(w.net) : ''}">
+      <span>Mgg ${w.num}</span>
+      <strong class="${w.days ? pnlTone(w.net) : 'is-be'}">${w.days ? pnlSignedShort(w.net) : '—'}</strong>
+      <small>${w.days ? `${w.win}W·${w.loss}L` : 'Kosong'}</small>
+    </div>`).join('');
+
+  // Monthly recap & Hero
+  const mTone = pnlTone(monthStats.totalNet);
+  const cTone = pnlTone(allStats.totalNet);
+  const mBadge = monthStats.totalTrades
+    ? `<span class="mm-change-badge ${monthStats.totalNet >= 0 ? 'up' : 'down'}">${monthStats.totalNet >= 0 ? '↑' : '↓'} ${monthStats.activeDays} hari · ${monthStats.totalTrades} trade</span>`
+    : `<span class="mm-change-badge up" style="background:var(--surface);color:var(--text-muted)">Belum ada catatan</span>`;
+
+  // Selected day / month entries list
+  const listEntries = PNL_DAY ? monthEntries.filter(e => e.date === PNL_DAY) : monthEntries;
+  const listTitle = PNL_DAY ? pnlDateLabel(PNL_DAY, true) : `Catatan ${pnlMonthLabel(PNL_MONTH)}`;
+  const dayInfo = PNL_DAY ? monthStats.byDay[PNL_DAY] : null;
+  const listSub = PNL_DAY
+    ? (dayInfo ? `Net ${pnlSignedFull(dayInfo.net)} · ${dayInfo.count} trade` : 'Belum ada catatan di tanggal ini')
+    : (monthEntries.length ? `${monthEntries.length} trade bulan ini · ketuk untuk edit` : 'Ketuk tanggal atau tombol + Catat');
+
+  const entriesHtml = listEntries.length
+    ? listEntries.map(e => {
+        const isWin = e.amount >= 0;
+        const tone = isWin ? 'is-win' : 'is-loss';
+        const title = e.pair || e.market || (isWin ? 'Profit' : 'Loss');
+        const metaParts = [
+          !PNL_DAY ? pnlDateLabel(e.date, false) : '',
+          e.pair && e.market ? e.market : '',
+          e.platform || '',
+          e.notes || ''
+        ].filter(Boolean);
+        return `
+          <button type="button" class="pnl-row" onclick="pnlOpenEdit(${e.id})" aria-label="Edit catatan ${escapeHtml(title)} ${pnlSignedFull(e.amount)}">
+            <span class="pnl-row-ic ${tone}" aria-hidden="true"><i data-lucide="${isWin ? 'trending-up' : 'trending-down'}"></i></span>
+            <span class="pnl-row-info">
+              <span class="pnl-row-title">${escapeHtml(title)}</span>
+              <span class="pnl-row-meta">${escapeHtml(metaParts.join(' · ') || (isWin ? 'Profit trading' : 'Loss trading'))}</span>
+            </span>
+            <span class="pnl-row-amt ${tone}">${pnlSignedFull(e.amount)}</span>
+          </button>`;
+      }).join('')
+    : `<div class="pnl-empty">${PNL_DAY ? 'Tidak ada trade tercatat di tanggal ini.<br>Ketuk <strong>+ Catat</strong> untuk menambahkan PnL.' : 'Belum ada trade di bulan ini.<br>Mulai catat profit/loss harianmu supaya kalender &amp; win rate terisi.'}</div>`;
+
+  // Recap stats (Month or All-time)
+  const decided = recapStats.winDays + recapStats.lossDays;
+  const winBarPct = decided > 0 ? (recapStats.winDays / decided) * 100 : 0;
+  const lossBarPct = decided > 0 ? (recapStats.lossDays / decided) * 100 : 0;
+  const pfText = recapStats.profitFactor === null ? '—'
+    : !isFinite(recapStats.profitFactor) ? '∞'
+    : recapStats.profitFactor.toFixed(2).replace('.', ',');
+  const streakText = recapStats.streakCount
+    ? `${recapStats.streakCount} ${recapStats.streakType === 'win' ? 'win' : 'loss'}`
+    : '—';
+
+  // Multi-month trend bars (last 6 months ending at max(PNL_MONTH, current month))
+  const nowMonth = pnlMonthKey(today);
+  const endMonth = PNL_MONTH > nowMonth ? PNL_MONTH : nowMonth;
+  const trendKeys = [];
+  for (let i = 5; i >= 0; i--) trendKeys.push(pnlShiftMonth(endMonth, -i));
+  const trendData = trendKeys.map(k => ({
+    key: k,
+    net: allEntries.filter(e => pnlMonthKey(e.date) === k).reduce((s, e) => s + (Number(e.amount) || 0), 0),
+    count: allEntries.filter(e => pnlMonthKey(e.date) === k).length
+  }));
+  const tMax = Math.max(0, ...trendData.map(x => x.net));
+  const tMin = Math.min(0, ...trendData.map(x => x.net));
+  const tRange = (tMax - tMin) || 1;
+  const tZero = (-tMin) / tRange * 100;
+
+  const trendBarsHtml = trendData.map(m => {
+    const h = m.net === 0 ? 2 : Math.max(Math.abs(m.net) / tRange * 100, 4);
+    const bottom = m.net >= 0 ? tZero : tZero - h;
+    const tone = m.net > 0 ? 'is-win' : m.net < 0 ? 'is-loss' : 'is-zero';
+    return `
+      <button type="button" class="pnl-mcol ${tone}${m.key === PNL_MONTH ? ' is-selected' : ''}" onclick="pnlJumpMonth('${m.key}')" aria-label="${pnlMonthLabel(m.key)}: ${pnlSignedFull(m.net)}">
+        <span class="pnl-mcol-track">
+          <span class="pnl-mcol-bar" style="bottom:${bottom}%;height:${h}%"></span>
+        </span>
+        <span class="pnl-mcol-tick">${pnlMonthLabel(m.key, true)}</span>
+      </button>`;
+  }).join('');
+  const activeTrend = trendData.find(x => x.key === PNL_MONTH) || trendData[trendData.length - 1];
+
+  root.innerHTML = `
+    <header class="ah-top">
+      <div class="ah-top-text">
+        <h2 class="ah-title">PnL Trading</h2>
+        <p class="ah-sub">Net kumulatif otomatis masuk ke portofolio</p>
+      </div>
+      <div class="pnl-top-actions">
+        <button type="button" class="ah-icon-btn is-bordered" onclick="pnlExportCsv()" aria-label="Export PnL CSV" title="Export CSV">
+          <i data-lucide="download"></i>
+        </button>
+        <button type="button" class="pnl-add-btn" onclick="pnlOpenAdd('${PNL_DAY || ''}')">
+          <i data-lucide="plus"></i><span>Catat</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hq-hero pnl-hero" aria-label="Ringkasan PnL bulanan">
+      <div class="pnl-monthbar">
+        <button type="button" class="pnl-month-btn" onclick="pnlShiftMonthGo(-1)" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left"></i></button>
+        <button type="button" class="pnl-month-label" onclick="pnlJumpToday()" title="Kembali ke bulan ini">${pnlMonthLabel(PNL_MONTH)}</button>
+        <button type="button" class="pnl-month-btn" onclick="pnlShiftMonthGo(1)" aria-label="Bulan berikutnya"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <p class="hq-label">Monthly net PnL</p>
+      <h3 class="hq-amount pnl-hero-amt ${monthStats.totalTrades ? mTone : ''}">${pnlSignedFull(monthStats.totalNet)}</h3>
+      <p class="hq-change">${mBadge}</p>
+      <div class="pnl-cum-pill">
+        <span>All-time net</span>
+        <strong class="${allStats.totalTrades ? cTone : ''}">${pnlSignedFull(allStats.totalNet)}</strong>
+        <span class="dot">·</span>
+        <span>Masuk nilai portofolio</span>
+      </div>
+      <dl class="pnl-hero-stats">
+        <div>
+          <dt>Win rate</dt>
+          <dd class="${monthStats.winRateDays === null ? '' : monthStats.winRateDays >= 50 ? 'is-win' : 'is-loss'}">${pnlPct(monthStats.winRateDays)}</dd>
+          <small>${monthStats.winDays}W · ${monthStats.lossDays}L${monthStats.beDays ? ` · ${monthStats.beDays}BE` : ''}</small>
+        </div>
+        <div>
+          <dt>Profit</dt>
+          <dd class="is-win">${pnlSignedShort(monthStats.grossWin)}</dd>
+          <small>${monthStats.winTrades} win</small>
+        </div>
+        <div>
+          <dt>Loss</dt>
+          <dd class="is-loss">${monthStats.grossLoss ? pnlSignedShort(-monthStats.grossLoss) : '0'}</dd>
+          <small>${monthStats.lossTrades} loss</small>
+        </div>
+      </dl>
+    </section>
+
+    <div class="hx-cols">
+      <div class="hx-col hx-col-main">
+        <section class="hx-card pnl-cal-card" aria-label="Kalender PnL harian">
+          <div class="pnl-cal-head">
+            <span class="pnl-cal-title">Kalender harian</span>
+            <span class="pnl-cal-legend">
+              <span><i class="lg-win"></i>Profit</span>
+              <span><i class="lg-loss"></i>Loss</span>
+            </span>
+          </div>
+          <div class="pnl-cal-grid">${cellsHtml}</div>
+          <div class="pnl-weeks" aria-label="Rekap per minggu">${weeksHtml}</div>
+        </section>
+
+        <section class="hx-card pnl-months-card" aria-label="Tren PnL 6 bulan">
+          <div class="hx-head">
+            <div class="hx-head-text">
+              <h3 class="hx-title">Rekap 6 bulan</h3>
+              <p class="hx-sub">Ketuk bulan untuk pindah kalender</p>
+            </div>
+          </div>
+          <div class="pnl-months-plot" style="grid-template-columns:repeat(6,minmax(0,1fr));--zero:${tZero}%">
+            <span class="pnl-months-zero" aria-hidden="true"></span>
+            ${trendBarsHtml}
+          </div>
+          <p class="pnl-months-read">
+            <span><strong>${pnlMonthLabel(activeTrend.key)}</strong> (${activeTrend.count} trade)</span>
+            <strong class="${pnlTone(activeTrend.net)}">${pnlSignedFull(activeTrend.net)}</strong>
+          </p>
+        </section>
+      </div>
+
+      <div class="hx-col hx-col-side">
+        <section class="hx-card pnl-list-card" id="pnlDayCard" aria-label="Detail transaksi trading">
+          <div class="pnl-list-head">
+            <div>
+              <h3>${escapeHtml(listTitle)}</h3>
+              <p>${escapeHtml(listSub)}</p>
+            </div>
+            <button type="button" class="pnl-list-btn" onclick="pnlOpenAdd('${PNL_DAY || ''}')">
+              <i data-lucide="plus"></i><span>Catat</span>
+            </button>
+          </div>
+          <div class="pnl-entries">${entriesHtml}</div>
+        </section>
+
+        <section class="hx-card pnl-recap-card" aria-label="Statistik performa trading">
+          <div class="pnl-recap-head">
+            <h3 class="hx-title">Rekap performa</h3>
+            <div class="iq-seg" role="group" aria-label="Rentang rekap">
+              <button type="button" class="iq-seg-btn ${PNL_RECAP_SCOPE === 'month' ? 'active' : ''}" aria-pressed="${PNL_RECAP_SCOPE === 'month'}" onclick="pnlSetRecapScope('month')">Bulan</button>
+              <button type="button" class="iq-seg-btn ${PNL_RECAP_SCOPE === 'all' ? 'active' : ''}" aria-pressed="${PNL_RECAP_SCOPE === 'all'}" onclick="pnlSetRecapScope('all')">Semua</button>
+            </div>
+          </div>
+          <div class="pnl-winbar" role="img" aria-label="Rasio hari profit dan loss">
+            <span class="pnl-winbar-w" style="width:${winBarPct}%"></span>
+            <span class="pnl-winbar-l" style="width:${lossBarPct}%"></span>
+          </div>
+          <div class="pnl-stat-grid">
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Win rate (hari)</div>
+              <div class="pnl-stat-val ${recapStats.winRateDays === null ? '' : recapStats.winRateDays >= 50 ? 'is-win' : 'is-loss'}">${pnlPct(recapStats.winRateDays)}</div>
+              <div class="pnl-stat-sub">${recapStats.winDays} win · ${recapStats.lossDays} loss</div>
+            </div>
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Win rate (trade)</div>
+              <div class="pnl-stat-val ${recapStats.winRateTrades === null ? '' : recapStats.winRateTrades >= 50 ? 'is-win' : 'is-loss'}">${pnlPct(recapStats.winRateTrades)}</div>
+              <div class="pnl-stat-sub">${recapStats.winTrades} / ${recapStats.totalTrades} trade</div>
+            </div>
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Profit factor</div>
+              <div class="pnl-stat-val">${pfText}</div>
+              <div class="pnl-stat-sub">Streak: ${streakText}</div>
+            </div>
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Rata-rata / hari</div>
+              <div class="pnl-stat-val ${recapStats.activeDays ? pnlTone(recapStats.totalNet / recapStats.activeDays) : ''}">${recapStats.activeDays ? pnlSignedShort(recapStats.totalNet / recapStats.activeDays) : '—'}</div>
+              <div class="pnl-stat-sub">W ${pnlSignedShort(recapStats.avgWinDay)} · L ${recapStats.avgLossDay ? pnlSignedShort(recapStats.avgLossDay) : '0'}</div>
+            </div>
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Hari terbaik</div>
+              <div class="pnl-stat-val is-win">${recapStats.bestDay ? pnlSignedShort(recapStats.bestDay.net) : '—'}</div>
+              <div class="pnl-stat-sub">${recapStats.bestDay ? pnlDateLabel(recapStats.bestDay.date, false) : 'Belum ada'}</div>
+            </div>
+            <div class="pnl-stat">
+              <div class="pnl-stat-lbl">Hari terburuk</div>
+              <div class="pnl-stat-val is-loss">${recapStats.worstDay ? pnlSignedShort(recapStats.worstDay.net) : '—'}</div>
+              <div class="pnl-stat-sub">${recapStats.worstDay ? pnlDateLabel(recapStats.worstDay.date, false) : 'Belum ada'}</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+/* --- Dashboard Summary Card (rendered inside #dashboardPage) --- */
+function ivRenderPnlSummary(data) {
+  const el = document.getElementById('ivPnlSummaryCard');
+  if (!el) return;
+  const s = (data && data.summary) || {};
+  const ts = s.tradingStats || {};
+  const monthNet = Number(ts.monthPnLIDR) || 0;
+  const totalNet = Number(s.totalTradingPnLIDR) || 0;
+  const wr = ts.monthWinRate;
+
+  const sub = !ts.ready
+    ? 'Aktifkan migrasi SQL 006 untuk mulai mencatat'
+    : (ts.totalTrades ? `Bulan ini ${ts.monthTrades} trade · ${ts.monthWinDays}W/${ts.monthLossDays}L` : 'Belum ada catatan trading');
+
+  el.innerHTML = `
+    <div class="iv-pnl-top">
+      <div class="iv-pnl-titlewrap">
+        <span class="iv-pnl-ic" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
+        <div>
+          <div class="iv-pnl-title">PnL Trading</div>
+          <div class="iv-pnl-sub">${escapeHtml(sub)}</div>
+        </div>
+      </div>
+      <span class="iv-pnl-cta">Kalender <i data-lucide="chevron-right"></i></span>
+    </div>
+    <div class="iv-pnl-grid">
+      <div>
+        <span>Bulan ini</span>
+        <strong class="${ts.monthTrades ? pnlTone(monthNet) : ''}">${ts.monthTrades ? pnlSignedShort(monthNet) : 'Rp 0'}</strong>
+      </div>
+      <div>
+        <span>Win rate</span>
+        <strong class="${wr === null || wr === undefined ? '' : wr >= 50 ? 'is-win' : 'is-loss'}">${pnlPct(wr)}</strong>
+      </div>
+      <div>
+        <span>Total net</span>
+        <strong class="${ts.totalTrades ? pnlTone(totalNet) : ''}">${ts.totalTrades ? pnlSignedShort(totalNet) : 'Rp 0'}</strong>
+      </div>
+    </div>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+/* --- Add / Edit Sheet --- */
+function pnlSetSide(side) {
+  PNL_SIDE = side === 'loss' ? 'loss' : 'profit';
+  const sheet = document.getElementById('pnlSheet');
+  if (sheet) sheet.dataset.type = PNL_SIDE;
+  document.querySelectorAll('#pnlSideTabs .tx-type-tab').forEach(t => {
+    const on = t.dataset.side === PNL_SIDE;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-pressed', String(on));
+  });
+  const btn = document.getElementById('pnlSaveBtn');
+  if (btn && !btn.disabled) {
+    btn.textContent = PNL_EDIT_ID
+      ? 'Simpan perubahan'
+      : (PNL_SIDE === 'loss' ? 'Simpan loss' : 'Simpan profit');
+  }
+}
+
+function pnlDateChanged() {
+  const input = document.getElementById('pnlDate');
+  const lbl = document.getElementById('pnlDateLabel');
+  const val = document.getElementById('pnlDateValue');
+  if (!input || !lbl || !val) return;
+  const v = input.value;
+  const today = localISODate();
+  const yesterday = localISODate(new Date(Date.now() - 86400000));
+  lbl.textContent = v === today ? 'Hari ini' : v === yesterday ? 'Kemarin' : '';
+  const d = new Date(v + 'T00:00:00');
+  val.textContent = isNaN(d.getTime()) ? v : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function pnlRenderChips() {
+  const mWrap = document.getElementById('pnlMarketChips');
+  if (mWrap) {
+    mWrap.innerHTML = PNL_MARKETS.map(m =>
+      `<button type="button" class="tx-chip ${PNL_MARKET === m ? 'active' : ''}" style="--chip-color:var(--accent)" onclick="pnlToggleMarket('${jsStr(m)}')">${escapeHtml(m)}</button>`
+    ).join('');
+  }
+  const pWrap = document.getElementById('pnlPlatformChips');
+  const pSec = document.getElementById('pnlPlatformSection');
+  const platforms = (typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS.Platform) || [];
+  if (pSec) pSec.style.display = platforms.length ? 'block' : 'none';
+  if (pWrap && platforms.length) {
+    pWrap.innerHTML = platforms.map(p =>
+      `<button type="button" class="tx-chip ${PNL_PLATFORM === p ? 'active' : ''}" style="--chip-color:#7CC8FF" onclick="pnlTogglePlatform('${jsStr(p)}')">${escapeHtml(p)}</button>`
+    ).join('');
+  }
+}
+
+function pnlToggleMarket(m) {
+  PNL_MARKET = PNL_MARKET === m ? '' : m;
+  pnlRenderChips();
+}
+
+function pnlTogglePlatform(p) {
+  PNL_PLATFORM = PNL_PLATFORM === p ? '' : p;
+  pnlRenderChips();
+}
+
+function pnlOpenAdd(dateStr) {
+  if (PNL_STATE && !PNL_STATE.ready) {
+    showToast('Jalankan migrations/006_trading_pnl.sql di Supabase dulu.', 'error');
+    return;
+  }
+  PNL_EDIT_ID = null;
+  PNL_MARKET = '';
+  PNL_PLATFORM = '';
+  const amt = document.getElementById('pnlAmount');
+  const pair = document.getElementById('pnlPair');
+  const notes = document.getElementById('pnlNotes');
+  const date = document.getElementById('pnlDate');
+  const del = document.getElementById('pnlDelBtn');
+  if (amt) amt.value = '';
+  if (pair) pair.value = '';
+  if (notes) notes.value = '';
+  if (date) date.value = dateStr || PNL_DAY || localISODate();
+  if (del) del.style.display = 'none';
+  pnlSetSide('profit');
+  pnlDateChanged();
+  pnlRenderChips();
+  fxOpen('pnlSheet');
+  setTimeout(() => { if (amt) amt.focus(); }, 250);
+}
+
+function pnlOpenEdit(id) {
+  if (!PNL_STATE || !PNL_STATE.entries) return;
+  const item = PNL_STATE.entries.find(e => e.id === id);
+  if (!item) return;
+  PNL_EDIT_ID = item.id;
+  PNL_MARKET = item.market || '';
+  PNL_PLATFORM = item.platform || '';
+  const amt = document.getElementById('pnlAmount');
+  const pair = document.getElementById('pnlPair');
+  const notes = document.getElementById('pnlNotes');
+  const date = document.getElementById('pnlDate');
+  const del = document.getElementById('pnlDelBtn');
+  if (amt) amt.value = Math.abs(Math.round(item.amount || 0)).toLocaleString('id-ID');
+  if (pair) pair.value = item.pair || '';
+  if (notes) notes.value = item.notes || '';
+  if (date) date.value = item.date || localISODate();
+  if (del) del.style.display = 'grid';
+  pnlSetSide(item.amount < 0 ? 'loss' : 'profit');
+  pnlDateChanged();
+  pnlRenderChips();
+  fxOpen('pnlSheet');
+}
+
+function pnlCloseSheet() {
+  fxClose('pnlSheet');
+}
+
+function pnlSubmit() {
+  const amtEl = document.getElementById('pnlAmount');
+  const raw = (amtEl ? amtEl.value : '').replace(/[^\d]/g, '');
+  const mag = Number(raw);
+  const date = document.getElementById('pnlDate')?.value || localISODate();
+  const pair = (document.getElementById('pnlPair')?.value || '').trim();
+  const notes = (document.getElementById('pnlNotes')?.value || '').trim();
+
+  if (!mag || mag <= 0) { showToast('Masukkan nominal PnL.', 'error'); return; }
+  const amount = PNL_SIDE === 'loss' ? -mag : mag;
+
+  const btn = document.getElementById('pnlSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan…';
+
+  const payload = { date, amount, market: PNL_MARKET, pair, platform: PNL_PLATFORM, notes };
+  const onOk = (r) => {
+    btn.textContent = 'Tersimpan';
+    showToast((r && r.message) || 'Tersimpan.', 'success');
+    PNL_MONTH = pnlMonthKey(date);
+    PNL_DAY = date;
+    setTimeout(() => {
+      btn.disabled = false;
+      pnlSetSide(PNL_SIDE);
+      pnlCloseSheet();
+    }, 350);
+    // Refresh both PnL calendar and Investment Dashboard net worth!
+    PNL_STATE = null;
+    pnlLoad(true);
+    LATEST_DASHBOARD_DATA = null;
+    loadDashboard();
+  };
+  const onErr = (e) => {
+    btn.disabled = false;
+    pnlSetSide(PNL_SIDE);
+    showToast((e && e.message) || 'Gagal menyimpan.', 'error');
+  };
+
+  if (PNL_EDIT_ID) {
+    payload.id = PNL_EDIT_ID;
+    google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr).pnlUpdateEntry(payload);
+  } else {
+    google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr).pnlAddEntry(payload);
+  }
+}
+
+function pnlDeleteCurrent() {
+  if (!PNL_EDIT_ID) return;
+  if (!confirm('Hapus catatan PnL ini? Total portofolio akan ikut diperbarui.')) return;
+  const id = PNL_EDIT_ID;
+  google.script.run
+    .withSuccessHandler(() => {
+      showToast('Catatan PnL dihapus.', 'success');
+      pnlCloseSheet();
+      PNL_STATE = null;
+      pnlLoad(true);
+      LATEST_DASHBOARD_DATA = null;
+      loadDashboard();
+    })
+    .withFailureHandler(e => showToast((e && e.message) || 'Gagal menghapus.', 'error'))
+    .pnlDeleteEntry(id);
+}
+
+/* --- Export CSV --- */
+function pnlExportCsv() {
+  const rows = (PNL_STATE && PNL_STATE.entries) || [];
+  if (!rows.length) { showToast('Belum ada data PnL untuk diexport.', 'error'); return; }
+  const esc = (v) => {
+    const s = String(v == null ? '' : v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  let csv = 'date,amount,market,pair,platform,notes\n';
+  rows.forEach(r => {
+    csv += [r.date, r.amount, esc(r.market), esc(r.pair), esc(r.platform), esc(r.notes)].join(',') + '\n';
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `trading-pnl-${localISODate()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Export CSV berhasil!', 'success');
+}
+
+/* Bind thousand-separator formatting for PnL amount input */
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('pnlAmount');
+  if (el) {
+    el.addEventListener('input', () => {
+      const raw = el.value.replace(/[^\d]/g, '');
+      el.value = raw ? Number(raw).toLocaleString('id-ID') : '';
+    });
+  }
+});
+</script>

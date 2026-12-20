@@ -1,0 +1,219 @@
+<style>
+/* ============================================================
+   BUSINESS WORKSPACE (Script_Business.html)
+   Same Fresh system as the other two ledgers: near-black ground, flat
+   surfaces, lime for money in / profit, coral for money out / loss, sky
+   for moves between personal and business. The only object with depth
+   is the cash card, which belongs to the wallet-card family.
+   ============================================================ */
+.bz { gap: 16px; }
+.bz .is-up { color: var(--income); }
+.bz .is-down { color: var(--expense); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.bz-skel { padding-top: 64px; }
+
+/* Icon tile sizes (base tile lives in Style_Fresh). */
+body .fx-tile.is-lg { width: 52px; height: 52px; border-radius: 16px; }
+body .fx-tile.is-lg svg { width: 24px; height: 24px; }
+
+/* --- Period switcher ----------------------------------------- */
+.bz-period { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.bz-period-label { font-size: 15px; font-weight: 700; text-transform: capitalize; }
+.bz-period-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+  background: var(--surface); color: var(--text); transition: transform 0.2s var(--ease-pop), background 0.15s;
+}
+.bz-period-btn svg { width: 18px; height: 18px; }
+.bz-period-btn:active { transform: scale(0.92); background: var(--surface-2); }
+.bz-period-btn:disabled { opacity: 0.3; pointer-events: none; }
+.bz-period-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- Profit hero --------------------------------------------- */
+.bz-hero { display: flex; flex-direction: column; }
+.bz-hero .bz-period { margin-bottom: 10px; }
+.bz-profit { font-family: var(--font-display); }
+.bz-profit.is-up { color: var(--income); }
+.bz-profit.is-down { color: var(--expense); }
+.bz-hero .mm-change-badge.down { color: var(--expense); background: rgba(255, 107, 107, 0.14); }
+.bz-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bz-delta { font-weight: 650; }
+.bz .bz-delta.is-good { color: var(--income); }
+.bz .bz-delta.is-bad { color: var(--expense); }
+.bz-flowbar { margin-top: -4px; }
+
+/* Four quick actions. */
+body .bz-actions { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+body .bz-actions .hq-act { min-height: 72px; padding: 10px 4px; font-size: 13px; border-radius: 20px; }
+body .bz-actions .hq-act svg { width: 34px; height: 34px; padding: 8px; border-radius: 12px; }
+
+/* --- Cash card ---------------------------------------------- */
+.bz-kas { display: flex; flex-direction: column; gap: 12px; }
+.bz-card-wrap { aspect-ratio: 1.586; max-height: 250px; }
+.wl-card[data-brand="biz"] {
+  background: linear-gradient(135deg, #22261C 0%, #161912 28%, #0E100B 55%, #1A1E14 80%, #0B0C09 100%);
+}
+.wl-card[data-brand="biz"] .wl-motif {
+  background:
+    linear-gradient(118deg, transparent 0 56%, rgba(198, 242, 78, 0.9) 56% 59.5%, transparent 59.5% 62%, rgba(198, 242, 78, 0.35) 62% 63.5%, transparent 63.5%),
+    radial-gradient(80% 90% at 100% 0%, rgba(198, 242, 78, 0.18), transparent 65%);
+}
+.wl-card[data-brand="biz"] .wl-mark { color: #C6F24E; font-size: 32px; }
+.bz-card-ic {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: #C6F24E; color: #0A0A0A;
+}
+.bz-card-ic svg { width: 15px; height: 15px; stroke-width: 2.4; }
+.bz-card-bal { font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.wl-card.is-neg .bz-card-bal { color: #FF8A8A; }
+.bz-card-note { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+.bz-kas-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.bz-kas-stats > div, .bz-sum3 > div { padding: 12px; border-radius: 16px; background: var(--surface); min-width: 0; }
+.bz-kas-stats dt, .bz-sum3 dt { font-size: 12px; color: var(--text-secondary); }
+.bz-kas-stats dd, .bz-sum3 dd { margin: 4px 0 0; font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
+
+/* --- Six-month chart ----------------------------------------- */
+.bz-trend { padding: 16px; }
+.bz-trend .hx-head { margin-bottom: 14px; align-items: flex-start; }
+.bz-legend { display: flex; gap: 10px; font-size: 12px; color: var(--text-secondary); flex: none; }
+.bz-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.bz-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.bz-legend i.is-in, .bz-col.is-in { background: var(--income); }
+.bz-legend i.is-out, .bz-col.is-out { background: var(--expense); }
+.bz-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.bz-bar {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 0; border-radius: 12px; transition: background 0.15s;
+}
+.bz-bar.is-on { background: var(--surface-2); }
+.bz-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bz-bar-cols { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 100%; height: 96px; }
+.bz-col {
+  width: 34%; max-width: 14px; height: max(var(--h), 2px); border-radius: 4px 4px 2px 2px;
+  transform-origin: bottom; animation: bzGrow 0.6s var(--ease-pop, ease) backwards;
+}
+.bz-bar:nth-child(2) .bz-col { animation-delay: 40ms; } .bz-bar:nth-child(3) .bz-col { animation-delay: 80ms; }
+.bz-bar:nth-child(4) .bz-col { animation-delay: 120ms; } .bz-bar:nth-child(5) .bz-col { animation-delay: 160ms; }
+.bz-bar:nth-child(6) .bz-col { animation-delay: 200ms; }
+@keyframes bzGrow { from { transform: scaleY(0); } }
+.bz-bar-profit { font-size: 11px; letter-spacing: -0.02em; font-weight: 750; white-space: nowrap; color: var(--text-muted); }
+.bz-bar-month { font-size: 12px; color: var(--text-secondary); text-transform: capitalize; }
+.bz-bar.is-on .bz-bar-month { color: var(--text); font-weight: 700; }
+
+/* --- Category split ------------------------------------------ */
+.bz-cats { display: flex; flex-direction: column; }
+.bz-cat { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.bz-cat + .bz-cat { border-top: 1px solid var(--hairline); }
+.bz-cat-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.bz-cat-top { display: flex; justify-content: space-between; gap: 8px; }
+.bz-cat-name { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-cat-amt { font-size: 14px; font-weight: 650; white-space: nowrap; }
+.bz-cat-bar { display: block; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.bz-cat-bar span { display: block; height: 100%; border-radius: inherit; }
+.bz-cat-pct { width: 38px; text-align: right; font-size: 12px; font-weight: 650; color: var(--text-secondary); }
+
+/* --- Transaction rows ---------------------------------------- */
+.bz-list { display: flex; flex-direction: column; }
+.bz-tx {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 60px; padding: 8px 0; text-align: left; border-radius: 12px;
+  transition: background 0.15s;
+}
+.bz-tx + .bz-tx { border-top: 1px solid var(--hairline); }
+.bz-tx:active { background: var(--surface); }
+.bz-tx:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bz-tx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bz-tx-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-tx-sub { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-tx-amt { flex: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.bz-tx-amt.is-in { color: var(--income); }
+.bz-tx-amt.is-out { color: var(--expense); }
+.bz-tx-amt.is-move { color: var(--info); }
+
+.bz-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 12px; text-align: center; color: var(--text-secondary); font-size: 14px; }
+.bz-empty-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 14px;
+  box-shadow: var(--sticker);
+}
+.bz-empty-btn svg { width: 16px; height: 16px; stroke-width: 2.6; }
+
+/* --- Arus kas ------------------------------------------------ */
+.bz-sum3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.bz .bz-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hx-bleed)); padding: 0 var(--hx-bleed) 2px; }
+.bz .bz-filters::-webkit-scrollbar { display: none; }
+.bz .bz-filters .tx-chip { flex: none; }
+.bz-filters .tx-chip { min-height: 40px; }
+.bz-days { display: flex; flex-direction: column; gap: 6px; }
+.bz-day-head {
+  display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 2px;
+  font-size: 12px; font-weight: 650; color: var(--text-muted); text-transform: capitalize;
+}
+
+/* --- Laporan ------------------------------------------------- */
+.bz-hero.is-compact .hq-amount { font-size: clamp(30px, 9vw, 38px); }
+.bz-table-card { padding: 4px 12px; overflow: hidden; }
+.bz .bz-table { width: 100%; min-width: 0; border-collapse: collapse; font-size: 13px; table-layout: fixed; background: none; }
+.bz .bz-table th, .bz .bz-table td { border: 0; background: none; text-transform: none; letter-spacing: 0; }
+.bz .bz-table th:first-child { width: 22%; }
+.bz .bz-table th, .bz .bz-table td { padding: 12px 4px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-table thead th { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bz-table th[scope="row"], .bz-table thead th:first-child { text-align: left; font-weight: 650; text-transform: capitalize; }
+.bz-table tbody tr { border-top: 1px solid var(--hairline); cursor: pointer; }
+.bz-table tbody tr:active { background: var(--surface-2); }
+.bz-table tbody tr.is-empty { color: var(--text-muted); }
+.bz-table td:last-child { font-weight: 750; }
+.bz-ledger { display: flex; flex-direction: column; margin: 0; }
+.bz-ledger > div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; font-size: 14px; }
+.bz-ledger > div + div { border-top: 1px solid var(--hairline); }
+.bz-ledger dt { color: var(--text-secondary); }
+.bz-ledger dd { margin: 0; font-weight: 650; text-align: right; }
+.bz-ledger .is-total dt { color: var(--text); font-weight: 700; }
+.bz-ledger .is-total dd { font-weight: 800; }
+
+/* --- Pengaturan / setup -------------------------------------- */
+.bz-form { display: flex; flex-direction: column; gap: 14px; }
+.bz-help { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--text-muted); font-weight: 400; }
+.bz-how-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+.bz-how-row + .bz-how-row { border-top: 1px solid var(--hairline); }
+.bz-how-row p { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.bz-how-row strong { color: var(--text); }
+.bz-setup {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  padding: 20px; border-radius: 24px; background: var(--surface);
+}
+.bz-setup h2 { font-family: var(--font-display); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.bz-setup p, .bz-setup li { font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+.bz-setup ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.bz-setup code { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--accent); font-size: 13px; }
+.bz-setup strong { color: var(--text); }
+
+/* --- Detail sheet -------------------------------------------- */
+.bz-detail { display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 8px; }
+.bz-detail-head { display: flex; align-items: center; gap: 14px; }
+.bz-detail-head h3 { font-size: 18px; font-weight: 750; }
+.bz-detail-kind { font-size: 12px; color: var(--text-secondary); }
+.bz-detail-amt { font-family: var(--font-display); font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
+.bz-detail-amt.is-in { color: var(--income); }
+.bz-detail-amt.is-out { color: var(--expense); }
+.bz-detail-amt.is-move { color: var(--info); }
+.bz-delete {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 16px;
+  background: rgba(255, 107, 107, 0.12); color: var(--expense); font-weight: 700; font-size: 14px;
+  transition: background 0.15s, transform 0.2s var(--ease-pop);
+}
+.bz-delete svg { width: 18px; height: 18px; }
+.bz-delete.is-armed { background: var(--expense); color: var(--ink); }
+.bz-delete:active { transform: scale(0.97); }
+
+/* --- Catat sheet --------------------------------------------- */
+#bizSheet { --tone: var(--accent); }
+#bizSheet[data-type="expense"] { --tone: #FF6B6B; }
+#bizSheet[data-type="capital"], #bizSheet[data-type="draw"] { --tone: #7CC8FF; }
+.bz-type-tabs .tx-type-tab { font-size: 13px; padding-left: 6px; padding-right: 6px; }
+.bz-sheet-hint { margin: 2px 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-col { animation: none; }
+  .bz-period-btn, .bz-delete { transition: none; }
+}
+</style>

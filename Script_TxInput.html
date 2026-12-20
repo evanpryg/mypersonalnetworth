@@ -104,10 +104,12 @@ function txSwitchType(type) {
 }
 
 /* === TRANSFER DIRECTION === */
-function txSelectTransferDir(dir) {
+async function txSelectTransferDir(dir) {
+  // The business side needs its account loaded (and its tables to exist).
+  if ((dir === 'mm-to-biz' || dir === 'biz-to-mm') && typeof bzEnsureForTransfer === 'function' && !(await bzEnsureForTransfer())) return;
   TX_TRANSFER_DIR = dir;
-  TX_SELECTED_ACCOUNT = '';
-  TX_SELECTED_ACCOUNT_TO = '';
+  TX_SELECTED_ACCOUNT = dir === 'biz-to-mm' ? BZ_TOKEN : '';
+  TX_SELECTED_ACCOUNT_TO = dir === 'mm-to-biz' ? BZ_TOKEN : '';
   txUpdateTransferDirUI();
   txRenderAccounts();
 }
@@ -130,6 +132,12 @@ function txUpdateTransferDirUI() {
   } else if (TX_TRANSFER_DIR === 'invest-to-mm') {
     if (accLabel) accLabel.textContent = 'Dari platform investasi';
     if (accToLabel) accToLabel.textContent = 'Ke rekening';
+  } else if (TX_TRANSFER_DIR === 'mm-to-biz') {
+    if (accLabel) accLabel.textContent = 'Dari rekening pribadi';
+    if (accToLabel) accToLabel.textContent = 'Ke kas bisnis (setor modal)';
+  } else if (TX_TRANSFER_DIR === 'biz-to-mm') {
+    if (accLabel) accLabel.textContent = 'Dari kas bisnis';
+    if (accToLabel) accToLabel.textContent = 'Ke rekening pribadi (tercatat pemasukan "Bisnis")';
   }
 }
 
@@ -173,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
    added in Settings would never show up here. Expense chips follow the budget
    allocation order the user set; anything only present in mm_categories is
    appended after it. */
-const TX_FALLBACK_COLORS = ['#22d3ee','#fbbf24','#f472b6','#818cf8','#a78bfa','#2dd4bf','#fb923c','#94a3b8'];
+const TX_FALLBACK_COLORS = ['#7CC8FF','#FFB547','#FF8FB1','#C6F24E','#FF9F5A','#5EE6B5','#C3A6FF','#A3A3A3'];
 
 function txAvailableCategories() {
   const wantType = TX_TYPE === 'income' ? 'Income' : 'Expense';
@@ -200,7 +208,7 @@ function txAvailableCategories() {
     const cfg = MM_CATEGORY_CONFIG[name];
     return {
       name: name,
-      color: (alloc && alloc.color) || (cfg && cfg.color) || TX_FALLBACK_COLORS[i % TX_FALLBACK_COLORS.length]
+      color: (cfg && cfg.color) || (alloc && alloc.color) || TX_FALLBACK_COLORS[i % TX_FALLBACK_COLORS.length]
     };
   });
 }
@@ -282,12 +290,14 @@ function txRenderAccounts() {
   const platforms = (typeof APP_SETTINGS !== 'undefined' && APP_SETTINGS.Platform) ? APP_SETTINGS.Platform : [];
 
   // Determine what to show for "From" chips
-  if (TX_TYPE === 'transfer' && TX_TRANSFER_DIR === 'invest-to-mm') {
+  if (TX_TYPE === 'transfer' && TX_TRANSFER_DIR === 'biz-to-mm') {
+    container.innerHTML = bzChipHtml('');
+  } else if (TX_TYPE === 'transfer' && TX_TRANSFER_DIR === 'invest-to-mm') {
     // From: investment platforms
     container.innerHTML = platforms.map(p => {
       const isActive = TX_SELECTED_ACCOUNT === p;
       return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccount('${jsStr(p)}')">
-        <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+        ${typeof wlLogoHtml === 'function' ? `<span class="tx-chip-logo">${wlLogoHtml(p, 26)}</span>` : ''}
         <span>${escapeHtml(p)}</span>
       </button>`;
     }).join('');
@@ -296,19 +306,21 @@ function txRenderAccounts() {
     container.innerHTML = sorted.map(acc => {
       const isActive = TX_SELECTED_ACCOUNT === acc.name;
       return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--accent)" onclick="txSelectAccount('${jsStr(acc.name)}')">
-        <span>${escapeHtml(acc.name)}</span>
+        ${typeof wlLogoHtml === 'function' ? `<span class="tx-chip-logo">${wlLogoHtml(acc.name, 26)}</span>` : ''}<span>${escapeHtml(acc.name)}</span>
       </button>`;
     }).join('');
   }
 
   // Transfer: To chips
   if (containerTo && TX_TYPE === 'transfer') {
-    if (TX_TRANSFER_DIR === 'mm-to-invest') {
+    if (TX_TRANSFER_DIR === 'mm-to-biz') {
+      containerTo.innerHTML = bzChipHtml('');
+    } else if (TX_TRANSFER_DIR === 'mm-to-invest') {
       // To: investment platforms
       containerTo.innerHTML = platforms.map(p => {
         const isActive = TX_SELECTED_ACCOUNT_TO === p;
         return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--info)" onclick="txSelectAccountTo('${jsStr(p)}')">
-          <span class="tx-chip-icon">${lucideIconSvg('trending-up', 16)}</span>
+          ${typeof wlLogoHtml === 'function' ? `<span class="tx-chip-logo">${wlLogoHtml(p, 26)}</span>` : ''}
           <span>${escapeHtml(p)}</span>
         </button>`;
       }).join('');
@@ -317,7 +329,7 @@ function txRenderAccounts() {
       containerTo.innerHTML = sorted.map(acc => {
         const isActive = TX_SELECTED_ACCOUNT_TO === acc.name;
         return `<button class="tx-chip ${isActive ? 'active' : ''}" style="--chip-color:var(--accent2)" onclick="txSelectAccountTo('${jsStr(acc.name)}')">
-          <span>${escapeHtml(acc.name)}</span>
+          ${typeof wlLogoHtml === 'function' ? `<span class="tx-chip-logo">${wlLogoHtml(acc.name, 26)}</span>` : ''}<span>${escapeHtml(acc.name)}</span>
         </button>`;
       }).join('');
     }
@@ -366,7 +378,7 @@ function txApplyRecent(category, subcategory, account) {
 }
 
 /* === SUBMIT === */
-function txSubmit() {
+async function txSubmit() {
   const amountRaw = document.getElementById('txAmountInput').value.replace(/[^\d]/g, '');
   const amount = Number(amountRaw);
   const date = document.getElementById('txDateHidden').value;
@@ -395,6 +407,29 @@ function txSubmit() {
 
   if (TX_TYPE === 'transfer' && TX_TRANSFER_DIR === 'mm-to-mm' && TX_SELECTED_ACCOUNT === TX_SELECTED_ACCOUNT_TO) {
     showToast('Akun asal dan tujuan harus berbeda.', 'error');
+    return;
+  }
+
+  // Personal ↔ business: one paired write (personal row + business row).
+  if (TX_TYPE === 'transfer' && (TX_TRANSFER_DIR === 'mm-to-biz' || TX_TRANSFER_DIR === 'biz-to-mm')) {
+    const toBiz = TX_TRANSFER_DIR === 'mm-to-biz';
+    const btn = document.getElementById('txSaveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan…';
+    try {
+      await bzSubmitFromPersonal(toBiz ? 'in' : 'out', toBiz ? TX_SELECTED_ACCOUNT : TX_SELECTED_ACCOUNT_TO, amount, date, notes);
+      btn.textContent = 'Tersimpan';
+      btn.classList.add('is-saved');
+      if (navigator.vibrate) navigator.vibrate(12);
+      setTimeout(() => { btn.disabled = false; btn.classList.remove('is-saved'); btn.textContent = txSaveLabel(); mmCloseActionSheet(); }, 800);
+      MM_DASHBOARD = null;
+      MM_SEARCH_CACHE = null;
+      mmLoadDashboard();
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = txSaveLabel();
+      showToast(err.message || 'Gagal menyimpan.', 'error');
+    }
     return;
   }
 

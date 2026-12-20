@@ -25,6 +25,9 @@
   <script src="./vendor/supabase.js"></script>
   <?!= include('Style'); ?>
   <?!= include('Style_Fresh'); ?>
+  <?!= include('Style_Wallet'); ?>
+  <?!= include('Style_Business'); ?>
+  <?!= include('Style_PnL'); ?>
 </head>
 
 <body>
@@ -75,9 +78,19 @@
         <i data-lucide="trending-up"></i>
         <span>Investments</span>
       </button>
+      <button type="button" class="ed-nav-item" data-nav="pnlPage" onclick="navigateApp('pnlPage')">
+        <i data-lucide="calendar-days"></i>
+        <span>PnL Trading</span>
+      </button>
       <button type="button" class="ed-nav-item" data-nav="mmInsightPage" onclick="navigateApp('mmInsightPage')">
         <i data-lucide="sparkles"></i>
         <span>Insights</span>
+      </button>
+
+      <div class="ed-nav-group-label" style="margin-top:18px;">BUSINESS</div>
+      <button type="button" class="ed-nav-item" data-nav="bizHomePage" onclick="navigateApp('bizHomePage')">
+        <i data-lucide="store"></i>
+        <span>Bisnis</span>
       </button>
 
       <div class="ed-nav-group-label" style="margin-top:18px;">PREFERENCES</div>
@@ -136,6 +149,11 @@
           <span class="ed-ws-name">Investasi</span>
           <span class="ed-ws-val" id="edWsInvestVal">Portofolio</span>
         </button>
+        <button type="button" class="ed-ws-tile" data-ws="biz" aria-pressed="false" onclick="edDrawerWorkspace('biz')">
+          <i data-lucide="store" aria-hidden="true"></i>
+          <span class="ed-ws-name">Bisnis</span>
+          <span class="ed-ws-val" id="edWsBizVal">Arus kas usaha</span>
+        </button>
       </div>
 
       <nav class="ed-drawer-nav" aria-label="Halaman">
@@ -166,10 +184,28 @@
           <button type="button" class="ed-drawer-item" data-drawer-nav="platformPage" onclick="edDrawerGo('platformPage')">
             <i data-lucide="wallet" aria-hidden="true"></i><span>Platform</span>
           </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="pnlPage" onclick="edDrawerGo('pnlPage')">
+            <i data-lucide="calendar-days" aria-hidden="true"></i><span>PnL Trading</span>
+          </button>
           <button type="button" class="ed-drawer-item" data-drawer-nav="historyPage" onclick="edDrawerGo('historyPage')">
             <i data-lucide="clock" aria-hidden="true"></i><span>History</span>
           </button>
           <button type="button" class="ed-drawer-item" data-drawer-nav="settingsPage" onclick="edDrawerGo('settingsPage')">
+            <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
+          </button>
+        </div>
+
+        <div class="ed-drawer-group" data-ws="biz">
+          <button type="button" class="ed-drawer-item" data-drawer-nav="bizHomePage" onclick="edDrawerGo('bizHomePage')">
+            <i data-lucide="layout-dashboard" aria-hidden="true"></i><span>Ringkasan</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="bizCashPage" onclick="edDrawerGo('bizCashPage')">
+            <i data-lucide="arrow-left-right" aria-hidden="true"></i><span>Arus kas</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="bizReportPage" onclick="edDrawerGo('bizReportPage')">
+            <i data-lucide="chart-column" aria-hidden="true"></i><span>Laporan laba</span>
+          </button>
+          <button type="button" class="ed-drawer-item" data-drawer-nav="bizSettingsPage" onclick="edDrawerGo('bizSettingsPage')">
             <i data-lucide="settings" aria-hidden="true"></i><span>Pengaturan</span>
           </button>
         </div>
@@ -211,6 +247,7 @@
         </button>
         <div class="ws-indicator" role="button" tabindex="0" aria-label="Ganti workspace" onclick="switchWorkspace()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchWorkspace();}">
           <span class="ws-dot active"></span>
+          <span class="ws-dot"></span>
           <span class="ws-dot"></span>
         </div>
       </div>
@@ -259,7 +296,7 @@
               <p class="hq-change">
                 <span class="mm-change-badge up" id="ivPlBadge">+0%</span>
                 <span class="iv-pl-amount" id="ivPlAmount">Rp0</span>
-                <span class="hq-change-note">belum direalisasi</span>
+                <span class="hq-change-note" id="ivHeroChangeNote">belum direalisasi</span>
               </p>
 
               <dl class="hx-flow iq-stats">
@@ -271,6 +308,9 @@
 
             <div class="hx-cols">
               <div class="hx-col hx-col-main">
+
+                <!-- 1b. PNL TRADING SUMMARY — quick glance + jump to calendar -->
+                <button type="button" class="iv-pnl-strip" id="ivPnlSummaryCard" onclick="showPage('pnlPage')" aria-label="Buka kalender PnL trading"></button>
 
                 <!-- 2. PERTUMBUHAN — month-by-month bars, no card.
                      "Nilai": value at each month end (book value for past
@@ -407,6 +447,14 @@
             <div id="transactionHistoryList" class="ip-hist">
               <div class="empty-state">Memuat transaksi…</div>
             </div>
+          </div>
+        </div>
+
+        <!-- ===== TRADING PnL CALENDAR PAGE =====
+             Calendar + winrate + monthly/all-time recap, rendered by Script_PnL.html. -->
+        <div id="pnlPage" class="page">
+          <div class="hx hq pnl-page" id="pnlPageRoot">
+            <div class="empty-state">Memuat kalender PnL…</div>
           </div>
         </div>
 
@@ -1052,6 +1100,21 @@
     </div>
     <!-- END WORKSPACE 2 -->
 
+    <!-- ========== WORKSPACE 3: BUSINESS ==========
+         Satu kas bisnis, terpisah dari keuangan pribadi. Fokusnya arus kas
+         dan profit (pemasukan − pengeluaran usaha). Setor modal / ambil ke
+         pribadi tercatat di kedua sisi tapi tidak dihitung sebagai profit.
+         Semua isi dirender oleh Script_Business.html. -->
+    <div id="bizWorkspace" class="workspace" style="display:none;">
+      <main class="main-content">
+        <div id="bizHomePage" class="page active-page"><div class="hx hq bz" id="bzHome"></div></div>
+        <div id="bizCashPage" class="page"><div class="hx hq bz" id="bzCash"></div></div>
+        <div id="bizReportPage" class="page"><div class="hx hq bz" id="bzReport"></div></div>
+        <div id="bizSettingsPage" class="page"><div class="hx hq bz" id="bzSettings"></div></div>
+      </main>
+    </div>
+    <!-- END WORKSPACE 3 -->
+
     <!-- ===== MONEY MANAGEMENT FAB ===== -->
     <div class="fab-container mm-fab" id="mmFabContainer">
       <div class="fab-menu" id="mmFabMenu">
@@ -1092,13 +1155,39 @@
         </span>
         <small>Catat</small>
       </button>
+      <button class="tab-item" data-page="pnlPage" aria-label="PnL Trading" onclick="showPage('pnlPage')">
+        <i data-lucide="calendar-days" class="tab-icon"></i>
+        <small>PnL</small>
+      </button>
       <button class="tab-item" data-page="historyPage" aria-label="History" onclick="showPage('historyPage')">
         <i data-lucide="clock" class="tab-icon"></i>
         <small>History</small>
       </button>
-      <button class="tab-item" data-page="settingsPage" aria-label="Settings" onclick="showPage('settingsPage')">
+    </nav>
+
+    <!-- ===== BUSINESS BOTTOM TABS ===== -->
+    <nav class="bottom-tabs mm-tabs" id="bizBottomTabs" aria-label="Navigasi bisnis" style="display:none;">
+      <button class="tab-item active" aria-current="page" data-page="bizHomePage" aria-label="Ringkasan" onclick="bzShowPage('bizHomePage')">
+        <i data-lucide="layout-dashboard" class="tab-icon"></i>
+        <small>Ringkasan</small>
+      </button>
+      <button class="tab-item" data-page="bizCashPage" aria-label="Arus kas" onclick="bzShowPage('bizCashPage')">
+        <i data-lucide="arrow-left-right" class="tab-icon"></i>
+        <small>Arus kas</small>
+      </button>
+      <button class="tab-item tab-item-add" aria-label="Catat transaksi bisnis" onclick="bzOpenSheet('income')">
+        <span class="tab-add-bubble">
+          <i data-lucide="plus" class="tab-add-icon"></i>
+        </span>
+        <small>Catat</small>
+      </button>
+      <button class="tab-item" data-page="bizReportPage" aria-label="Laporan laba" onclick="bzShowPage('bizReportPage')">
+        <i data-lucide="chart-column" class="tab-icon"></i>
+        <small>Laporan</small>
+      </button>
+      <button class="tab-item" data-page="bizSettingsPage" aria-label="Pengaturan bisnis" onclick="bzShowPage('bizSettingsPage')">
         <i data-lucide="settings" class="tab-icon"></i>
-        <small>Settings</small>
+        <small>Atur</small>
       </button>
     </nav>
 
@@ -1108,7 +1197,7 @@
         <i data-lucide="layout-dashboard" class="tab-icon"></i>
         <small>Home</small>
       </button>
-      <button class="tab-item" data-page="mmHistoryPage" aria-label="Activity" onclick="mmShowPage('mmHistoryPage')">
+      <button class="tab-item" data-page="mmHistoryPage" data-also="mmInsightPage" aria-label="Activity" onclick="mmShowPage('mmHistoryPage')">
         <i data-lucide="arrow-left-right" class="tab-icon"></i>
         <small>Activity</small>
       </button>
@@ -1118,9 +1207,10 @@
         </span>
         <small>Catat</small>
       </button>
-      <button class="tab-item" data-page="mmInsightPage" aria-label="Insights" onclick="mmShowPage('mmInsightPage')">
-        <i data-lucide="sparkles" class="tab-icon"></i>
-        <small>Insights</small>
+      <!-- Insight is opened from Activity (button by the month); the tab is Rekening. -->
+      <button class="tab-item" data-page="mmAccountsPage" aria-label="Rekening" onclick="mmShowPage('mmAccountsPage')">
+        <i data-lucide="credit-card" class="tab-icon"></i>
+        <small>Rekening</small>
       </button>
       <button class="tab-item" data-page="mmBudgetPage" aria-label="Budget" onclick="mmShowPage('mmBudgetPage')">
         <i data-lucide="pie-chart" class="tab-icon"></i>
@@ -1269,6 +1359,12 @@
           <button type="button" class="tx-chip" data-dir="invest-to-mm" onclick="txSelectTransferDir('invest-to-mm')">
             <span>Investasi → Rekening</span>
           </button>
+          <button type="button" class="tx-chip" data-dir="mm-to-biz" onclick="txSelectTransferDir('mm-to-biz')">
+            <span>Rekening → Bisnis</span>
+          </button>
+          <button type="button" class="tx-chip" data-dir="biz-to-mm" onclick="txSelectTransferDir('biz-to-mm')">
+            <span>Bisnis → Rekening</span>
+          </button>
         </div>
       </div>
 
@@ -1294,6 +1390,110 @@
       <!-- Save Button -->
       <div class="tx-sheet-footer">
       <button type="button" class="btn-primary btn-full tx-save-btn" id="txSaveBtn" onclick="txSubmit()">Simpan pengeluaran</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BUSINESS: CATAT SHEET =====
+       Same shape as the personal Catat sheet. Masuk/Keluar take a category;
+       Setor modal/Ambil take the personal account on the other side. -->
+  <div id="bizSheet" class="action-sheet-backdrop hidden" data-type="income" onclick="if(event.target===this)bzCloseSheet()">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat transaksi bisnis">
+      <div class="action-sheet-handle"></div>
+      <div class="tx-type-tabs bz-type-tabs" id="bzTypeTabs" role="group" aria-label="Jenis transaksi bisnis">
+        <button type="button" class="tx-type-tab" data-type="income" onclick="bzSetType('income')">Masuk</button>
+        <button type="button" class="tx-type-tab" data-type="expense" onclick="bzSetType('expense')">Keluar</button>
+        <button type="button" class="tx-type-tab" data-type="capital" onclick="bzSetType('capital')" aria-label="Setor modal">Modal</button>
+        <button type="button" class="tx-type-tab" data-type="draw" onclick="bzSetType('draw')">Ambil</button>
+      </div>
+      <div class="tx-amount-hero">
+        <span class="tx-amount-prefix">Rp</span>
+        <input type="text" id="bzAmount" class="tx-amount-field" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Nominal">
+      </div>
+      <div class="tx-sheet-body">
+        <p class="bz-sheet-hint" id="bzSheetHint"></p>
+        <div class="tx-section">
+          <label class="tx-section-label">Tanggal</label>
+          <div class="tx-date-wrapper">
+            <button class="tx-date-card" type="button" onclick="const i=document.getElementById('bzDate');i.focus();i.showPicker?i.showPicker():i.click();">
+              <span class="tx-date-label" id="bzDateLabel">Hari ini</span>
+              <span class="tx-date-value" id="bzDateValue"></span>
+            </button>
+            <input type="date" id="bzDate" class="tx-date-hidden-input" onchange="bzDateChanged()">
+          </div>
+        </div>
+        <div class="tx-section" id="bzCatSection">
+          <label class="tx-section-label">Kategori</label>
+          <div class="tx-chips" id="bzCatChips"></div>
+        </div>
+        <div class="tx-section" id="bzAccSection" style="display:none;">
+          <label class="tx-section-label" id="bzAccLabel">Dari rekening pribadi</label>
+          <div class="tx-chips" id="bzAccChips"></div>
+        </div>
+        <div class="tx-section">
+          <input type="text" id="bzNotes" class="tx-notes-input" placeholder="Catatan (opsional)" aria-label="Catatan">
+        </div>
+      </div>
+      <div class="tx-sheet-footer">
+        <button type="button" class="btn-primary btn-full tx-save-btn" id="bzSaveBtn" onclick="bzSubmit()">Simpan pemasukan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BUSINESS: TRANSACTION DETAIL ===== -->
+  <div id="bizTxSheet" class="action-sheet-backdrop hidden" onclick="if(event.target===this)fxClose(this)">
+    <div class="action-sheet-content">
+      <div class="action-sheet-handle"></div>
+      <div id="bizTxContent"></div>
+    </div>
+  </div>
+
+  <!-- ===== TRADING PnL: ADD / EDIT SHEET ===== -->
+  <div id="pnlSheet" class="action-sheet-backdrop hidden" data-type="profit" onclick="if(event.target===this)pnlCloseSheet()">
+    <div class="action-sheet-content tx-input-sheet" role="dialog" aria-modal="true" aria-label="Catat PnL trading">
+      <div class="action-sheet-handle"></div>
+      <div class="tx-type-tabs" id="pnlSideTabs" role="group" aria-label="Hasil trading">
+        <button type="button" class="tx-type-tab active" data-side="profit" aria-pressed="true" onclick="pnlSetSide('profit')">Profit (+)</button>
+        <button type="button" class="tx-type-tab" data-side="loss" aria-pressed="false" onclick="pnlSetSide('loss')">Loss (−)</button>
+      </div>
+      <div class="tx-amount-hero">
+        <span class="tx-amount-prefix">Rp</span>
+        <input type="text" id="pnlAmount" class="tx-amount-field" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Nominal PnL">
+      </div>
+      <div class="tx-sheet-body">
+        <div class="tx-section">
+          <label class="tx-section-label">Tanggal</label>
+          <div class="tx-date-wrapper">
+            <button class="tx-date-card" type="button" onclick="const i=document.getElementById('pnlDate');i.focus();i.showPicker?i.showPicker():i.click();">
+              <span class="tx-date-label" id="pnlDateLabel">Hari ini</span>
+              <span class="tx-date-value" id="pnlDateValue"></span>
+            </button>
+            <input type="date" id="pnlDate" class="tx-date-hidden-input" onchange="pnlDateChanged()">
+          </div>
+        </div>
+        <div class="tx-section">
+          <label class="tx-section-label">Market (opsional)</label>
+          <div class="tx-chips" id="pnlMarketChips"></div>
+        </div>
+        <div class="tx-section">
+          <label class="tx-section-label">Pair / Ticker (opsional)</label>
+          <input type="text" id="pnlPair" class="tx-notes-input" placeholder="Contoh: BTC/USDT, XAUUSD, BBCA" aria-label="Pair atau ticker">
+        </div>
+        <div class="tx-section" id="pnlPlatformSection" style="display:none;">
+          <label class="tx-section-label">Platform (opsional)</label>
+          <div class="tx-chips" id="pnlPlatformChips"></div>
+        </div>
+        <div class="tx-section">
+          <input type="text" id="pnlNotes" class="tx-notes-input" placeholder="Catatan / setup (opsional)" aria-label="Catatan">
+        </div>
+      </div>
+      <div class="tx-sheet-footer">
+        <div class="pnl-sheet-actions">
+          <button type="button" class="pnl-sheet-del" id="pnlDelBtn" style="display:none;" onclick="pnlDeleteCurrent()" aria-label="Hapus catatan PnL">
+            <i data-lucide="trash-2"></i>
+          </button>
+          <button type="button" class="btn-primary btn-full tx-save-btn" id="pnlSaveBtn" onclick="pnlSubmit()">Simpan profit</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1498,6 +1698,9 @@
   <?!= include('Script_TxInput'); ?>
   <?!= include('Script_AI'); ?>
   <?!= include('Script_Moni'); ?>
+  <?!= include('Script_Wallet'); ?>
+  <?!= include('Script_Business'); ?>
+  <?!= include('Script_PnL'); ?>
   <?!= include('Script_Native'); ?>
 </body>
 </html>

@@ -1,0 +1,730 @@
+<script>
+/* ============================================================
+   WALLET CARDS — Rekening (Money) and Platform (Investment)
+   Every account is drawn as its real card and the cards sit in one
+   stack, like a wallet: each shows its top strip, the last one is
+   whole. Tap a card and it lifts to the top while the others slide
+   away; under it come its balance and every transaction on it.
+
+   Motion, all transform/opacity:
+   - deal-in: the cards rise into the stack one after another
+   - scroll: each card hangs on a spring, so a scroll makes the stack
+     breathe — lower cards trail a little and settle back
+   - pull down at the top of the page: the cards fan apart and snap
+     back when released
+   - focus: the chosen card glides up with a light sweep, the rest
+     drop away, the detail rises in under it
+   Reduced motion keeps every state and drops the travel.
+
+   Card faces are CSS drawings of each bank's card. A real picture of
+   a card replaces the drawing as soon as public/cards/<id>.png (or .jpg/.webp)
+   exists and the app is rebuilt (id = the brand id below, e.g. bni, bca, jago).
+   ============================================================ */
+
+/* --- Brands -------------------------------------------------- */
+/* Each card follows the bank's top-tier card where one exists (BCA
+   Prioritas black metal, BNI Emerald, Allo Prime…). The face itself is
+   drawn in Style_Wallet (per data-brand); here are its words and marks.
+   logo  : domain for Google's favicon service, a full URL, or a file in
+           public/logos/
+   tier  : the line printed under the wordmark
+   net   : card network mark — mc | visa | gpn | '' (none)
+   ink   : light | dark — text colour on the face
+   metal : silver | gold — wordmark finish, if any
+   mark / markImg : the big wordmark (text, or a picture in public/logos/)
+   face.bg / face.ink : the logo tile's own colours */
+const WL_BRANDS = [
+  { id: 'jago', re: /jago/, label: 'Bank Jago', logo: 'www.jago.com', mark: 'jago', tier: 'Debit', net: 'visa', ink: 'dark', kind: 'bank',
+    face: { bg: '#FFB21C', ink: '#2A1B0C' } },
+  { id: 'bni', re: /\bbni\b/, label: 'BNI', logo: 'bni.co.id', mark: 'BNI', tier: 'Emerald', net: 'mc', ink: 'light', metal: 'gold', kind: 'bank',
+    face: { bg: '#0B4A3A', ink: '#FFFFFF' } },
+  { id: 'bca', re: /\bbca\b|klikbca/, label: 'BCA', logo: 'www.bca.co.id', mark: 'BCA', tier: 'Prioritas', net: 'mc', ink: 'light', metal: 'silver', kind: 'bank',
+    face: { bg: '#10151C', ink: '#FFFFFF' } },
+  { id: 'blu', re: /\bblu\b/, label: 'blu by BCA', logo: 'blubybcadigital.id', mark: 'blu', tier: 'platinum debit', net: 'mc', ink: 'light', kind: 'bank',
+    face: { bg: '#0E1A2B', ink: '#FFFFFF' }, c1: '#0E1A2B', c2: '#081120', acc: '#1FC6E8' },
+  { id: 'seabank', re: /sea\s?bank/, label: 'SeaBank', logo: 'www.seabank.co.id', mark: 'SeaBank', tier: 'Debit', net: 'gpn', ink: 'light', kind: 'bank',
+    face: { bg: '#0B3D78', ink: '#FFFFFF' } },
+  { id: 'allo', re: /\ballo\b/, label: 'Allo Bank', logo: 'https://www.allobank.com/assets/favicon.png', mark: 'allo', tier: 'Prime', net: 'visa', ink: 'light', kind: 'bank',
+    face: { bg: '#141417', ink: '#FFFFFF' } },
+  { id: 'mandiri', re: /mandiri|livin/, label: 'Mandiri', logo: 'bankmandiri.co.id', mark: 'mandiri', tier: 'Prioritas', net: 'mc', ink: 'light', metal: 'silver', kind: 'bank',
+    face: { bg: '#0B2A5B', ink: '#FFFFFF' }, c1: '#141A26', c2: '#05080E', acc: '#F6B21B' },
+  { id: 'bri', re: /\bbri\b|brimo/, label: 'BRI', logo: 'bri.co.id', mark: 'BRI', tier: 'Prioritas', net: 'mc', ink: 'light', metal: 'silver', kind: 'bank',
+    face: { bg: '#0B4EA2', ink: '#FFFFFF' }, c1: '#0B3F86', c2: '#041C3F', acc: '#F58220' },
+  { id: 'gopay', re: /gopay/, label: 'GoPay', logo: 'gopay.co.id', mark: 'gopay', tier: 'e-wallet', net: '', ink: 'light', kind: 'wallet',
+    face: { bg: '#00AED6', ink: '#FFFFFF' }, c1: '#00AED6', c2: '#006E91', acc: '#E6F9FF' },
+  { id: 'dana', re: /\bdana\b/, label: 'DANA', logo: 'dana.id', mark: 'DANA', tier: 'e-wallet', net: '', ink: 'light', kind: 'wallet',
+    face: { bg: '#118EEA', ink: '#FFFFFF' }, c1: '#118EEA', c2: '#0A4F94', acc: '#BFE3FF' },
+  { id: 'shopeepay', re: /shopee/, label: 'ShopeePay', logo: 'shopee.co.id', mark: 'ShopeePay', tier: 'e-wallet', net: '', ink: 'light', kind: 'wallet',
+    face: { bg: '#EE4D2D', ink: '#FFFFFF' }, c1: '#EE4D2D', c2: '#A72A12', acc: '#FFD7CC' },
+  { id: 'ovo', re: /\bovo\b/, label: 'OVO', logo: '', mark: 'OVO', tier: 'e-wallet', net: '', ink: 'light', kind: 'wallet',
+    face: { bg: '#4C2A86', ink: '#FFFFFF' }, c1: '#4C2A86', c2: '#241044', acc: '#B99BEA' },
+  { id: 'cash', re: /cash|tunai|\bkas\b|dompet/, label: 'Tunai', logo: '', icon: 'banknote', mark: 'Tunai', tier: 'Dompet kulit', net: '', ink: 'light', kind: 'cash',
+    face: { bg: '#4A3222', ink: '#F3DDB8' } },
+  /* Investment platforms */
+  { id: 'pluang', re: /pluang/, label: 'Pluang', logo: 'pluang.com', mark: 'Pluang', tier: 'Investasi', net: '', ink: 'light', kind: 'invest',
+    face: { bg: '#4B2BEE', ink: '#FFFFFF' } },
+  { id: 'tring', re: /tring/, label: 'Tring!', logo: 'logos/tring.png', markImg: 'logos/tring-wordmark.png', mark: 'Tring!', tier: 'Tabungan emas', net: '', ink: 'dark', kind: 'invest',
+    face: { bg: '#FFFFFF', ink: '#0B5E2E' } },
+  { id: 'bybit', re: /bybit/, label: 'Bybit', logo: 'www.bybit.com', mark: 'BYBIT', tier: 'Crypto', net: '', ink: 'light', kind: 'invest',
+    face: { bg: '#0F1014', ink: '#FFFFFF' } },
+  { id: 'binance', re: /binance/, label: 'Binance', logo: 'binance.com', mark: 'BINANCE', tier: 'Crypto', net: '', ink: 'light', metal: 'gold', kind: 'invest',
+    face: { bg: '#1E2026', ink: '#F0B90B' } },
+  { id: 'stockbit', re: /stockbit/, label: 'Stockbit', logo: 'stockbit.com', mark: 'stockbit', tier: 'Investasi', net: '', ink: 'light', kind: 'invest',
+    face: { bg: '#0B3B2E', ink: '#FFFFFF' }, c1: '#0E5A43', c2: '#04211A', acc: '#00C07F' },
+  { id: 'ajaib', re: /ajaib/, label: 'Ajaib', logo: 'ajaib.co.id', mark: 'ajaib', tier: 'Investasi', net: '', ink: 'light', kind: 'invest',
+    face: { bg: '#2F6BFF', ink: '#FFFFFF' }, c1: '#2F6BFF', c2: '#122E8A', acc: '#BFD2FF' },
+  { id: 'bibit', re: /bibit/, label: 'Bibit', logo: '', mark: 'bibit', tier: 'Investasi', net: '', ink: 'light', kind: 'invest',
+    face: { bg: '#00A86B', ink: '#FFFFFF' }, c1: '#00A86B', c2: '#00573A', acc: '#C9F5DF' },
+  { id: 'pegadaian', re: /pegadaian/, label: 'Pegadaian', logo: 'pegadaian.co.id', mark: 'Pegadaian', tier: 'Tabungan emas', net: '', ink: 'light', metal: 'gold', kind: 'invest',
+    face: { bg: '#FFFFFF', ink: '#00A54F' }, c1: '#0E8A45', c2: '#044A24', acc: '#F5C542' },
+  { id: 'tabungan', re: /tabung|saving|darurat|emergency/, label: 'Tabungan', logo: '', icon: 'piggy-bank', mark: 'Tabungan', tier: 'Dana simpanan', net: '', ink: 'dark', kind: 'save',
+    face: { bg: '#0A0A0A', ink: '#C6F24E' } }
+];
+
+/* Accounts that match no brand still get a card of their own colour,
+   taken from the name so it stays the same on every visit. */
+const WL_FALLBACK = [
+  { c1: '#2C2F36', c2: '#0E0F12', acc: '#C6F24E' },
+  { c1: '#1F4E79', c2: '#0A1F35', acc: '#7CC8FF' },
+  { c1: '#5B3A8C', c2: '#22143A', acc: '#C3A6FF' },
+  { c1: '#7A2E4A', c2: '#2E0F1C', acc: '#FF8FB1' },
+  { c1: '#6B5410', c2: '#2A2006', acc: '#FFD43B' }
+];
+
+function wlSlug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'akun'; }
+
+function wlBrand(name) {
+  const n = String(name || '').toLowerCase();
+  const b = WL_BRANDS.find(x => x.re.test(n));
+  if (b) return b;
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
+  const f = WL_FALLBACK[h % WL_FALLBACK.length];
+  return { id: 'x-' + wlSlug(name), generic: true, label: name, logo: '', mark: String(name || '?'), tier: 'Rekening', net: '', ink: 'light', kind: 'other',
+    face: { bg: f.c1, ink: '#FFFFFF' }, c1: f.c1, c2: f.c2, acc: f.acc };
+}
+
+function wlLogoUrl(brand) {
+  if (!brand.logo) return '';
+  if (/^https?:/.test(brand.logo) || brand.logo.indexOf('logos/') === 0) return brand.logo;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(brand.logo)}&sz=128`;
+}
+
+function wlInitials(name) {
+  const w = String(name || '?').replace(/[()]/g, ' ').trim().split(/\s+/);
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+}
+
+/* The logo tile: the brand's logo (Google favicon or a bundled file), or
+   its initials while it loads and whenever it cannot be had. */
+function wlLogoHtml(name, size) {
+  const b = wlBrand(name);
+  const s = size || 36;
+  const url = wlLogoUrl(b);
+  const inner = b.icon && typeof lucideIconSvg === 'function'
+    ? lucideIconSvg(b.icon, Math.round(s * 0.5))
+    : `<b>${escapeHtml(wlInitials(name))}</b>`;
+  return `<span class="wl-logo" data-logo="${b.id}" style="--s:${s}px;--lbg:${b.face.bg};--lfg:${b.face.ink}" aria-hidden="true">${inner}${url
+    ? `<img src="${url}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">`
+    : ''}</span>`;
+}
+
+/* --- Real card pictures (optional) --------------------------- */
+/* build.js lists public/cards/* into cards/index.json ({ "bni": "bni.png" }),
+   so the app only asks for pictures that exist. */
+const WL_ART = {};
+let WL_ART_INDEX = null;
+fetch('cards/index.json', { cache: 'no-cache' })
+  .then(r => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+  .then(idx => {
+    WL_ART_INDEX = idx || {};
+    Object.keys(WL_ART_INDEX).forEach(id => {
+      WL_ART[id] = 'cards/' + WL_ART_INDEX[id];
+      document.querySelectorAll(`.wl-card[data-brand="${id}"]`).forEach(c => {
+        c.style.setProperty('--art', `url('${WL_ART[id]}')`);
+        c.classList.add('has-art');
+      });
+    });
+  });
+
+/* --- Formatting ---------------------------------------------- */
+function wlHidden() { return typeof AMOUNTS_HIDDEN !== 'undefined' && AMOUNTS_HIDDEN; }
+function wlFull(v) { return typeof mmFormatIDR === 'function' ? mmFormatIDR(v) : String(v); }
+function wlShort(v) { return typeof mmFormatIDRShort === 'function' ? mmFormatIDRShort(v) : String(v); }
+function wlReduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function wlHaptic() { try { if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics) Capacitor.Plugins.Haptics.impact({ style: 'LIGHT' }); } catch (e) {} }
+
+/* --- Card face ----------------------------------------------- */
+const WL_CHIP = `<span class="wl-chip" aria-hidden="true"><i></i></span>`;
+const WL_NFC = `<svg class="wl-nfc" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a8.5 8.5 0 0 1 0 12"/><path d="M15.5 3.5a12 12 0 0 1 0 17"/></svg>`;
+
+function wlNetHtml(net) {
+  if (net === 'mc') return `<span class="wl-net wl-mc" aria-hidden="true"><i></i><i></i></span>`;
+  if (net === 'visa') return `<span class="wl-net wl-visa" aria-hidden="true">VISA</span>`;
+  if (net === 'gpn') return `<span class="wl-net wl-gpn" aria-hidden="true">GPN</span>`;
+  return '';
+}
+
+/* item: { key, name, balance, peek, mid, corner } */
+function wlCardHtml(item, i) {
+  const b = wlBrand(item.name);
+  const art = WL_ART[b.id] ? ' has-art' : '';
+  const neg = item.balance < 0 ? ' is-neg' : '';
+  const custom = b.c1 ? `--c1:${b.c1};--c2:${b.c2};--acc:${b.acc};` : '';
+  const mark = b.markImg
+    ? `<img class="wl-mark-img" src="${b.markImg}" alt="">`
+    : `<span class="wl-mark${b.metal ? ' is-' + b.metal : ''}">${escapeHtml(b.mark)}</span>`;
+  return `
+    <div class="wl-slot" data-i="${i}" style="--i:${i}">
+      <article class="wl-card ink-${b.ink}${b.generic ? ' is-generic' : ''}${art}${neg}" data-brand="${b.id}" data-key="${escapeHtml(item.key)}"
+        style="${custom}--art:url('${WL_ART[b.id] || ''}')">
+        <span class="wl-face" aria-hidden="true"><span class="wl-motif"></span><span class="wl-grain"></span><span class="wl-photo"></span><span class="wl-sheen"></span></span>
+        <button type="button" class="wl-hit" aria-label="${escapeHtml(item.name)}, saldo ${escapeHtml(wlHidden() ? 'disembunyikan' : wlFull(item.balance))}. Ketuk untuk lihat saldo dan transaksi" onclick="wlTap(this)"></button>
+        <header class="wl-top">
+          <span class="wl-pill wl-id">${wlLogoHtml(item.name, 28)}<span class="wl-name">${escapeHtml(item.name)}</span></span>
+          <span class="wl-pill wl-peek"><span class="wl-peek-short">${escapeHtml(item.peek)}</span><span class="wl-peek-full">${escapeHtml(wlFull(item.balance))}</span></span>
+        </header>
+        <div class="wl-mid">${item.mid || ''}</div>
+        <footer class="wl-foot">
+          <span class="wl-brandmark">${mark}<small class="wl-tier${b.metal ? ' is-' + b.metal : ''}">${escapeHtml(b.tier || '')}</small></span>
+          ${item.corner || wlNetHtml(b.net)}
+        </footer>
+      </article>
+    </div>`;
+}
+
+/* --- Stack state --------------------------------------------- */
+const WL = {
+  money: { focus: null, dealt: false, items: [], el: null },
+  invest: { focus: null, dealt: false, items: [], el: null }
+};
+let WL_PENDING = null;   // a card asked for from another page
+
+function wlStackHtml(scope, items) {
+  return `
+    <div class="wl" data-wl="${scope}">
+      <div class="wl-bar">
+        <button type="button" class="wl-back" onclick="wlUnfocus('${scope}')">${lucideIconSvg('chevron-down', 16)}<span>Semua kartu</span></button>
+        <div class="wl-bar-actions" id="wlActions-${scope}"></div>
+      </div>
+      <div class="wl-stack" role="list">${items.map((it, i) => wlCardHtml(it, i)).join('')}</div>
+      <div class="wl-detail" id="wlDetail-${scope}" aria-live="polite"></div>
+    </div>`;
+}
+
+function wlMount(scope, container, items) {
+  const st = WL[scope];
+  st.items = items;
+  if (WL_PENDING && WL_PENDING.scope === scope) { st.focus = WL_PENDING.key; WL_PENDING = null; }
+  if (st.focus && !items.some(it => it.key === st.focus)) st.focus = null;
+  container.innerHTML = wlStackHtml(scope, items);
+  st.el = container.querySelector('.wl');
+  st.springs = items.map(() => ({ off: 0, vel: 0 }));
+  st.spread = 0;
+  const deal = !st.dealt && !wlReduced();
+  st.dealt = true;
+  if (deal) st.el.classList.add('is-dealing');
+  wlLayout(scope, true);
+  if (deal) setTimeout(() => st.el && st.el.classList.remove('is-dealing'), 700 + items.length * 60);
+  wlBindGestures(scope);
+  if (st.focus) wlRenderDetail(scope);
+}
+
+/* Geometry: card height from its width (bank-card ratio), a fixed strip
+   of each card showing. Focused: that card at the top, the rest gone. */
+function wlMetrics(st) {
+  const w = st.el.querySelector('.wl-stack').clientWidth || 340;
+  const h = Math.round(Math.min(w / 1.586, 250));
+  const n = st.items.length;
+  const peek = n > 7 ? 54 : 62;
+  return { w, h, n, peek };
+}
+
+function wlLayout(scope, instant) {
+  const st = WL[scope];
+  if (!st.el) return;
+  const { h, n, peek } = wlMetrics(st);
+  const stack = st.el.querySelector('.wl-stack');
+  const slots = [...stack.children];
+  const fi = st.focus ? st.items.findIndex(it => it.key === st.focus) : -1;
+  st.el.classList.toggle('is-focused', fi >= 0);
+  st.el.style.setProperty('--card-h', h + 'px');
+  if (instant) st.el.classList.add('no-anim');
+  slots.forEach((slot, i) => {
+    let y, cls = '';
+    if (fi < 0) y = i * peek;
+    else if (i === fi) y = 0;
+    else { y = h + 40 + Math.abs(i - fi) * 14; cls = 'is-away'; }
+    slot.style.setProperty('--y', y + 'px');
+    slot.style.setProperty('--d', (fi < 0 ? i : Math.abs(i - fi)) * 28 + 'ms');
+    slot.style.zIndex = i === fi ? 50 : i + 1;
+    slot.classList.toggle('is-away', cls === 'is-away');
+    slot.classList.toggle('is-focus', i === fi);
+    slot.setAttribute('role', 'listitem');
+  });
+  stack.style.height = (fi >= 0 ? h : (n - 1) * peek + h) + 'px';
+  if (instant) { void stack.offsetHeight; st.el.classList.remove('no-anim'); }
+}
+
+/* --- Tap / focus --------------------------------------------- */
+function wlTap(btn) {
+  const wl = btn.closest('.wl');
+  if (!wl) return;
+  const scope = wl.dataset.wl, st = WL[scope];
+  if (st.dragMoved) return;
+  const key = btn.closest('.wl-card').dataset.key;
+  if (st.focus === key) { wlUnfocus(scope); return; }
+  wlFocus(scope, key);
+}
+
+function wlFocus(scope, key) {
+  const st = WL[scope];
+  if (!st.el) return;
+  st.focus = key;
+  // Platform history is read fresh each time a card is opened.
+  if (scope === 'invest') delete WL_IV_TX[key];
+  wlHaptic();
+  wlSettle(scope);
+  wlLayout(scope);
+  const card = st.el.querySelector(`.wl-slot.is-focus .wl-card`);
+  if (card && !wlReduced()) { card.classList.remove('is-shine'); void card.offsetWidth; card.classList.add('is-shine'); }
+  wlRenderDetail(scope);
+  // Bring the lifted card to the top of the screen.
+  const top = st.el.getBoundingClientRect().top + window.scrollY - 72;
+  if (Math.abs(window.scrollY - top) > 8) window.scrollTo({ top: Math.max(top, 0), behavior: wlReduced() ? 'auto' : 'smooth' });
+}
+
+function wlUnfocus(scope) {
+  const st = WL[scope];
+  if (!st || !st.el || !st.focus) return false;
+  st.focus = null;
+  const d = document.getElementById('wlDetail-' + scope);
+  const done = () => { if (!st.focus && d) d.innerHTML = ''; };
+  if (d && d.firstElementChild && !wlReduced()) { d.classList.add('is-leaving'); setTimeout(() => { d.classList.remove('is-leaving'); done(); }, 160); }
+  else done();
+  const a = document.getElementById('wlActions-' + scope);
+  if (a) a.innerHTML = '';
+  wlLayout(scope);
+  return true;
+}
+
+/* --- Springs: scroll inertia and pull-to-fan ----------------- */
+let WL_RAF = 0, WL_LAST_Y = window.scrollY, WL_LAST_T = 0;
+
+function wlActiveScopes() {
+  return ['money', 'invest'].filter(s => {
+    const st = WL[s];
+    return st.el && st.el.isConnected && !st.focus && st.el.offsetParent !== null;
+  });
+}
+
+function wlTick(t) {
+  const dt = Math.min(0.034, WL_LAST_T ? (t - WL_LAST_T) / 1000 : 0.016);
+  WL_LAST_T = t;
+  let moving = false;
+  wlActiveScopes().forEach(scope => {
+    const st = WL[scope];
+    const cards = st.el.querySelectorAll('.wl-slot > .wl-card');
+    const n = st.springs.length;
+    st.springs.forEach((sp, i) => {
+      const target = st.spread * i;
+      const acc = -190 * (sp.off - target) - 17 * sp.vel;
+      sp.vel += acc * dt;
+      sp.off += sp.vel * dt;
+      if (Math.abs(sp.off - target) > 0.15 || Math.abs(sp.vel) > 0.5 || st.dragging) moving = true;
+      else { sp.off = target; sp.vel = 0; }
+      if (cards[i]) cards[i].style.transform = sp.off ? `translate3d(0,${sp.off.toFixed(2)}px,0)` : '';
+    });
+    // The fanned stack needs room, so the page below follows it.
+    const extra = Math.max(0, st.springs.length ? st.springs[n - 1].off : 0);
+    st.el.style.setProperty('--fan', extra.toFixed(1) + 'px');
+  });
+  WL_RAF = moving ? requestAnimationFrame(wlTick) : 0;
+  if (!moving) WL_LAST_T = 0;
+}
+
+function wlRun() { if (!WL_RAF) WL_RAF = requestAnimationFrame(wlTick); }
+
+function wlSettle(scope) {
+  const st = WL[scope];
+  (st.springs || []).forEach(sp => { sp.off = 0; sp.vel = 0; });
+  st.spread = 0;
+  if (st.el) {
+    st.el.querySelectorAll('.wl-slot > .wl-card').forEach(c => { c.style.transform = ''; });
+    st.el.style.setProperty('--fan', '0px');
+  }
+}
+
+window.addEventListener('scroll', () => {
+  const y = window.scrollY, dy = y - WL_LAST_Y;
+  WL_LAST_Y = y;
+  if (wlReduced() || !dy) return;
+  const scopes = wlActiveScopes();
+  if (!scopes.length) return;
+  const kick = Math.max(-60, Math.min(60, dy));
+  scopes.forEach(scope => {
+    const st = WL[scope], n = st.springs.length;
+    // Lower cards hang on longer springs: they trail the scroll, then catch up.
+    st.springs.forEach((sp, i) => { sp.vel += kick * 9 * (n > 1 ? i / (n - 1) : 0); });
+  });
+  wlRun();
+}, { passive: true });
+
+function wlBindGestures(scope) {
+  const st = WL[scope];
+  const stack = st.el.querySelector('.wl-stack');
+  let y0 = null, x0 = 0;
+  stack.addEventListener('touchstart', e => {
+    st.dragMoved = false;
+    if (st.focus || wlReduced() || window.scrollY > 2) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+  }, { passive: true });
+  stack.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (Math.abs(dy) > 8 || Math.abs(dx) > 8) st.dragMoved = true;
+    if (dy <= 0 || window.scrollY > 2) { if (st.dragging) { st.dragging = false; st.spread = 0; wlRun(); } return; }
+    st.dragging = true;
+    // Rubber band: the further the pull, the less each pixel adds.
+    st.spread = 30 * (1 - Math.exp(-dy / 170));
+    wlRun();
+  }, { passive: true });
+  const end = () => {
+    if (st.dragging) { st.dragging = false; st.spread = 0; wlRun(); }
+    y0 = null;
+    setTimeout(() => { st.dragMoved = false; }, 60);
+  };
+  stack.addEventListener('touchend', end, { passive: true });
+  stack.addEventListener('touchcancel', end, { passive: true });
+}
+
+window.addEventListener('resize', () => { ['money', 'invest'].forEach(s => WL[s].el && wlLayout(s, true)); });
+
+/* Android back closes an open card before it leaves the page. */
+function wlBack() {
+  const money = document.getElementById('mmAccountsPage');
+  if (money && money.classList.contains('active-page') && wlUnfocus('money')) return true;
+  const inv = document.getElementById('platformPage');
+  if (inv && inv.classList.contains('active-page') && wlUnfocus('invest')) return true;
+  return false;
+}
+
+/* Page entered: the stack deals in again and opens collapsed unless a
+   card was asked for. */
+function wlOnPage(pageId) {
+  if (pageId === 'mmAccountsPage') { WL.money.dealt = false; if (!WL_PENDING) WL.money.focus = null; }
+  if (pageId === 'platformPage') { WL.invest.dealt = false; if (!WL_PENDING) WL.invest.focus = null; }
+}
+
+function wlRenamed(before, after) {
+  if (before && WL.money.focus && WL.money.focus.toLowerCase() === before.toLowerCase()) WL.money.focus = after;
+}
+
+
+
+/* --- Detail -------------------------------------------------- */
+function wlRenderDetail(scope) {
+  const d = document.getElementById('wlDetail-' + scope);
+  if (!d) return;
+  d.classList.remove('is-leaving');
+  if (scope === 'money') wlMoneyDetail(d); else wlInvestDetail(d);
+}
+
+function wlCountUp(el, value, fmt) {
+  if (!el) return;
+  if (wlHidden() || wlReduced() || !value) { el.textContent = fmt(value); return; }
+  const t0 = performance.now(), dur = 650;
+  const step = (t) => {
+    const p = Math.min(1, (t - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(Math.round(value * e));
+    if (p < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ===== MONEY: Rekening ===================================== */
+function wlMoneyItems(accounts) {
+  const balOf = (a) => Number(a.balance ?? a.initialBalance) || 0;
+  const positive = accounts.reduce((s, a) => s + Math.max(balOf(a), 0), 0);
+  const kindLabel = { bank: 'Rekening bank', wallet: 'Dompet digital', cash: 'Uang tunai', save: 'Tabungan', invest: 'Rekening', other: 'Rekening' };
+  return accounts.slice()
+    .sort((x, y) => (x.showOnDashboard === y.showOnDashboard ? 0 : x.showOnDashboard ? 1 : -1) || balOf(x) - balOf(y))
+    .map(a => {
+      const b = wlBrand(a.name), bal = balOf(a);
+      const share = positive > 0 ? Math.round(Math.max(bal, 0) / positive * 100) : 0;
+      const chip = (b.kind === 'bank' || b.kind === 'wallet' || b.kind === 'other') ? `${WL_CHIP}${WL_NFC}` : '';
+      return {
+        key: a.name, name: a.name, balance: bal, acc: a, share,
+        peek: wlShort(bal),
+        sub: (a.showOnDashboard ? '' : 'Disembunyikan · ') + (kindLabel[b.kind] || 'Rekening'),
+        mid: chip
+      };
+    });
+}
+
+function wlRenderMoney(container, accounts) {
+  // Smallest first: the biggest balance ends up as the whole card in front.
+  wlMount('money', container, wlMoneyItems(accounts));
+}
+
+async function wlMoneyTxs() {
+  if (typeof MM_SEARCH_CACHE !== 'undefined' && MM_SEARCH_CACHE) return MM_SEARCH_CACHE;
+  const rows = await new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).mmGetTransactions({});
+  });
+  if (typeof MM_SEARCH_CACHE !== 'undefined') MM_SEARCH_CACHE = rows;
+  return rows;
+}
+
+const WL_PAGE = 40;
+
+async function wlMoneyDetail(d, limit) {
+  const st = WL.money;
+  const it = st.items.find(x => x.key === st.focus);
+  if (!it) return;
+  const a = it.acc;
+  const name = a.name, lower = name.toLowerCase();
+  const mon = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date());
+  const actions = document.getElementById('wlActions-money');
+  if (actions) actions.innerHTML = `
+    <button type="button" class="wl-act" onclick="wlCatat('${jsStr(name)}')">${lucideIconSvg('plus', 16)}<span>Catat</span></button>
+    <button type="button" class="wl-act is-icon" aria-label="Ubah ${escapeHtml(name)}" onclick="mmShowEditAccount('${jsStr(a.id)}', '${jsStr(a.name)}', '${jsStr(a.icon)}', ${a.initialBalance}, ${a.showOnDashboard})">${lucideIconSvg('pencil', 16)}</button>`;
+
+  if (!limit) {
+    d.innerHTML = `
+      <div class="wl-d">
+        <p class="wl-d-label">Saldo ${escapeHtml(name)}</p>
+        <p class="wl-d-amount${it.balance < 0 ? ' is-neg' : ''}" id="wlAmt-money">${escapeHtml(wlFull(it.balance))}</p>
+        <p class="wl-d-note">${it.share}% dari total saldo${a.showOnDashboard ? '' : ' · tidak dihitung di Home'}</p>
+        <div class="wl-d-flow" id="wlFlow-money"><div class="sk sk-line" style="width:70%"></div></div>
+        <section class="wl-d-list">
+          <div class="wl-d-head"><h3 class="hx-title">Mutasi</h3><p class="hx-sub" id="wlCount-money">Memuat…</p></div>
+          <div id="wlRows-money">${typeof skRows === 'function' ? skRows(4) : ''}</div>
+        </section>
+      </div>`;
+    wlCountUp(document.getElementById('wlAmt-money'), it.balance, wlFull);
+  }
+
+  let txs;
+  try { txs = await wlMoneyTxs(); }
+  catch (e) {
+    const rowsEl = document.getElementById('wlRows-money');
+    if (rowsEl) rowsEl.innerHTML = `<p class="wl-d-empty">Transaksi gagal dimuat. <button type="button" class="wl-link" onclick="wlRenderDetail('money')">Coba lagi</button></p>`;
+    return;
+  }
+  if (st.focus !== name) return;   // closed or switched while loading
+
+  const mine = (txs || []).filter(tx => (tx.account || '').toLowerCase() === lower || (tx.accountTo || '').toLowerCase() === lower);
+  // Running balance, oldest first, starting from the opening balance — the
+  // same walk the dashboard uses, so the last figure is the card's balance.
+  const asc = mine.slice().sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : (x.rowNumber || 0) - (y.rowNumber || 0)));
+  let run = Number(a.initialBalance) || 0;
+  const signed = new Map();
+  asc.forEach(tx => {
+    const out = (tx.account || '').toLowerCase() === lower;
+    let delta = 0;
+    if (tx.type === 'Income') delta = tx.amount;
+    else if (tx.type === 'Expense') delta = -tx.amount;
+    else if (tx.type === 'Transfer') delta = (out ? -tx.amount : 0) + ((tx.accountTo || '').toLowerCase() === lower ? tx.amount : 0);
+    run += delta;
+    signed.set(tx, { delta, after: run });
+  });
+
+  const monthStart = localISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  let mIn = 0, mOut = 0, mN = 0;
+  mine.forEach(tx => {
+    if (tx.date < monthStart) return;
+    const s = signed.get(tx);
+    mN++;
+    if (s.delta >= 0) mIn += s.delta; else mOut += -s.delta;
+  });
+  const flow = document.getElementById('wlFlow-money');
+  if (flow) flow.innerHTML = `
+    <div><span>Masuk ${escapeHtml(mon)}</span><strong class="is-in">+${escapeHtml(wlShort(mIn))}</strong></div>
+    <div><span>Keluar ${escapeHtml(mon)}</span><strong class="is-out">-${escapeHtml(wlShort(mOut))}</strong></div>
+    <div><span>Transaksi ${escapeHtml(mon)}</span><strong>${mN}</strong></div>`;
+
+  const desc = asc.slice().reverse();
+  const count = document.getElementById('wlCount-money');
+  if (count) count.textContent = desc.length ? `${desc.length} transaksi sejak awal` : 'Belum ada transaksi';
+  const rowsEl = document.getElementById('wlRows-money');
+  if (!rowsEl) return;
+  if (!desc.length) {
+    rowsEl.innerHTML = `<p class="wl-d-empty">Belum ada transaksi di rekening ini. Saldo ${escapeHtml(wlFull(it.balance))} berasal dari saldo awal.</p>`;
+    return;
+  }
+  const lim = limit || WL_PAGE;
+  rowsEl.innerHTML = wlGroupByDay(desc.slice(0, lim), tx => {
+    const s = signed.get(tx);
+    const out = s.delta < 0;
+    let title = tx.notes || tx.subcategory || tx.category || tx.type;
+    let sub;
+    if (tx.type === 'Transfer') sub = (tx.account || '').toLowerCase() === lower ? `Transfer ke ${String(tx.accountTo || '').replace(/^(Invest|Bisnis):/, '')}` : `Transfer dari ${String(tx.account || '').replace(/^(Invest|Bisnis):/, '')}`;
+    else sub = [tx.category, tx.subcategory].filter(Boolean).join(' · ') || (tx.type === 'Income' ? 'Pemasukan' : 'Pengeluaran');
+    return `
+      <button type="button" class="wl-tx" onclick="mmShowTxDetail(${tx.rowNumber}, '${jsStr(tx.type)}', '${jsStr(tx.account)}', '${jsStr(tx.accountTo || '')}', '${jsStr(tx.category || '')}', '${jsStr(tx.subcategory || '')}', ${tx.amount}, '${jsStr(tx.notes || '')}', '${jsStr(tx.date || '')}')">
+        <span class="wl-tx-ic" style="--c:${mmCategoryColor(tx.category, tx.type)}">${mmCategoryEmoji(tx.category, tx.type)}</span>
+        <span class="wl-tx-main"><span class="wl-tx-title">${escapeHtml(title)}</span><span class="wl-tx-sub">${escapeHtml(sub)}</span></span>
+        <span class="wl-tx-nums"><strong class="${out ? 'is-out' : 'is-in'}">${out ? '-' : '+'}${escapeHtml(wlFull(Math.abs(s.delta)))}</strong><small>saldo ${escapeHtml(wlShort(s.after))}</small></span>
+      </button>`;
+  }) + (desc.length > lim
+    ? `<button type="button" class="wl-more" onclick="wlMoneyDetail(document.getElementById('wlDetail-money'), ${lim + WL_PAGE})">Tampilkan ${Math.min(WL_PAGE, desc.length - lim)} lagi</button>`
+    : '');
+}
+
+function wlGroupByDay(rows, rowHtml) {
+  const groups = [];
+  rows.forEach(r => {
+    const g = groups[groups.length - 1];
+    if (g && g.date === r.date) g.rows.push(r); else groups.push({ date: r.date, rows: [r] });
+  });
+  const label = (ds) => typeof mmDayLabel === 'function' ? mmDayLabel(ds) : mmFormatDate(ds);
+  return groups.map(g => `<div class="wl-day"><p class="wl-day-label">${escapeHtml(label(g.date))}</p>${g.rows.map(rowHtml).join('')}</div>`).join('');
+}
+
+function wlCatat(name) {
+  if (typeof mmShowActionSheet !== 'function') return;
+  mmShowActionSheet('expense');
+  TX_SELECTED_ACCOUNT = name;
+  if (typeof txRenderAccounts === 'function') txRenderAccounts();
+}
+
+/* Entry from Home or anywhere else: open the Rekening page on this card. */
+function wlOpenAccount(name) {
+  WL_PENDING = { scope: 'money', key: name };
+  mmShowPage('mmAccountsPage');
+  if (WL_PENDING) { WL.money.focus = name; WL_PENDING = null; if (WL.money.el) { wlLayout('money', true); wlRenderDetail('money'); } }
+}
+
+/* ===== INVESTMENT: Platform ================================ */
+function wlInvestItems(platforms) {
+  const total = platforms.reduce((s, p) => s + Math.max(p.value, 0), 0);
+  return platforms.slice().sort((a, b) => a.value - b.value).map(p => {
+    const bar = [{ v: p.cash, c: ivSectorColor('Cash') }]
+      .concat(p.holdings.map(h => ({ v: Number(h.CurrentValueIDR) || 0, c: ivSectorColor(h.Sector) })))
+      .filter(x => x.v > 0);
+    const base = Math.max(p.value, 1);
+    const mid = bar.length
+      ? `<span class="wl-mix" aria-hidden="true">${bar.map(x => `<i style="flex:${(x.v / base * 100).toFixed(2)};background:${x.c}"></i>`).join('')}</span>`
+      : '';
+    const retCls = p.ret === null ? '' : p.ret > 0 ? ' is-up' : p.ret < 0 ? ' is-down' : '';
+    const corner = p.ret === null ? '' : `<span class="wl-ret${retCls}">${escapeHtml(ivPct(p.ret, true))}</span>`;
+    return {
+      key: p.platform, name: p.platform, balance: p.value, pf: p,
+      share: total > 0 ? p.value / total : 0,
+      peek: wlShort(p.value),
+      mid: p.holdings.length
+        ? `<span class="wl-mid-col"><span class="wl-mid-text">${p.holdings.length} aset · cash ${escapeHtml(wlShort(p.cash))}</span>${mid}</span>`
+        : `<span class="wl-mid-col"><span class="wl-mid-text">Semua dalam bentuk cash</span></span>`,
+      corner
+    };
+  });
+}
+
+function wlRenderInvest(container, platforms) {
+  wlMount('invest', container, wlInvestItems(platforms));
+}
+
+const WL_IV_TX = {};
+const WL_IV_TYPE = {
+  'Deposit': { label: 'Deposit', sign: 1, icon: 'arrow-down-to-line' },
+  'Transfer In': { label: 'Transfer masuk', sign: 1, icon: 'arrow-right-left' },
+  'Withdraw': { label: 'Tarik dana', sign: -1, icon: 'arrow-up-right' },
+  'Transfer Out': { label: 'Transfer keluar', sign: -1, icon: 'arrow-right-left' },
+  'Buy': { label: 'Beli', sign: 0, icon: 'trending-up' },
+  'Sell': { label: 'Jual', sign: 0, icon: 'trending-down' },
+  'Dividend': { label: 'Dividen', sign: 1, icon: 'coins' },
+  'Cash Adjustment': { label: 'Penyesuaian saldo', sign: 2, icon: 'circle-dollar' }
+};
+
+async function wlInvestDetail(d, limit) {
+  const st = WL.invest;
+  const it = st.items.find(x => x.key === st.focus);
+  if (!it) return;
+  const p = it.pf;
+  const actions = document.getElementById('wlActions-invest');
+  if (actions) actions.innerHTML = '';
+  if (!limit) {
+    const plCls = p.pl > 0 ? 'is-in' : p.pl < 0 ? 'is-out' : '';
+    const holdings = p.holdings.map(h => {
+      const pl = Number(h.ProfitLossIDR) || 0;
+      const cls = pl > 0 ? 'is-in' : pl < 0 ? 'is-out' : '';
+      return `
+        <div class="wl-hold">
+          <span class="wl-hold-dot" style="background:${ivSectorColor(h.Sector)}" aria-hidden="true"></span>
+          <span class="wl-tx-main"><span class="wl-tx-title">${escapeHtml(h.Asset)}</span><span class="wl-tx-sub">${escapeHtml(h.Sector)} · modal ${escapeHtml(ivShort(Number(h.TotalCapitalIDR) || 0))}</span></span>
+          <span class="wl-tx-nums"><strong>${escapeHtml(ivFull(Number(h.CurrentValueIDR) || 0))}</strong><small class="${cls}">${escapeHtml(ivPct(h.GrowthPercent, true))} · ${escapeHtml(ivFull(pl, true))}</small></span>
+        </div>`;
+    }).join('');
+    d.innerHTML = `
+      <div class="wl-d">
+        <p class="wl-d-label">Nilai di ${escapeHtml(p.platform)}</p>
+        <p class="wl-d-amount" id="wlAmt-invest">${escapeHtml(ivFull(p.value))}</p>
+        <p class="wl-d-note">${p.ret === null ? 'Belum ada aset' : `<span class="${plCls}">${escapeHtml(ivFull(p.pl, true))} (${escapeHtml(ivPct(p.ret, true))})</span> belum direalisasi`} · ${escapeHtml(ivPct(it.share))} dari portofolio</p>
+        <div class="wl-d-flow">
+          <div><span>Cash</span><strong>${escapeHtml(ivShort(p.cash))}</strong></div>
+          <div><span>Diinvestasikan</span><strong>${escapeHtml(ivShort(p.invested))}</strong></div>
+          <div><span>Modal aset</span><strong>${escapeHtml(ivShort(p.capital))}</strong></div>
+        </div>
+        ${holdings ? `<section class="wl-d-list"><div class="wl-d-head"><h3 class="hx-title">Aset</h3><p class="hx-sub">${p.holdings.length} aset aktif</p></div>${holdings}</section>` : ''}
+        <section class="wl-d-list">
+          <div class="wl-d-head"><h3 class="hx-title">Riwayat</h3><p class="hx-sub" id="wlCount-invest">Memuat…</p></div>
+          <div id="wlRows-invest">${typeof skRows === 'function' ? skRows(4) : ''}</div>
+        </section>
+      </div>`;
+    wlCountUp(document.getElementById('wlAmt-invest'), p.value, ivFull);
+  }
+
+  let txs = WL_IV_TX[p.platform];
+  if (!txs) {
+    try {
+      const res = await new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPlatformTransactions(p.platform);
+      });
+      txs = WL_IV_TX[p.platform] = (res && res.transactions) || [];
+    } catch (e) {
+      const rowsEl = document.getElementById('wlRows-invest');
+      if (rowsEl) rowsEl.innerHTML = `<p class="wl-d-empty">Riwayat gagal dimuat. <button type="button" class="wl-link" onclick="wlRenderDetail('invest')">Coba lagi</button></p>`;
+      return;
+    }
+  }
+  if (st.focus !== p.platform) return;
+  const count = document.getElementById('wlCount-invest');
+  if (count) count.textContent = txs.length ? `${txs.length} catatan` : 'Belum ada catatan';
+  const rowsEl = document.getElementById('wlRows-invest');
+  if (!rowsEl) return;
+  if (!txs.length) { rowsEl.innerHTML = '<p class="wl-d-empty">Belum ada transaksi di platform ini.</p>'; return; }
+  const lim = limit || WL_PAGE;
+  rowsEl.innerHTML = wlGroupByDay(txs.slice(0, lim), tx => {
+    const k = WL_IV_TYPE[tx.transactionType] || { label: tx.transactionType || 'Transaksi', sign: 0, icon: 'tag' };
+    const isCash = tx.sector === 'Cash';
+    const title = isCash ? k.label : `${k.label} ${tx.asset}`;
+    const sub = [isCash ? '' : tx.sector, tx.notes].filter(Boolean).join(' · ') || k.label;
+    let amt, cls = '';
+    if (k.sign === 2) { amt = ivFull(tx.amountIDR, true); cls = tx.amountIDR >= 0 ? 'is-in' : 'is-out'; }
+    else if (k.sign === 1) { amt = '+' + ivFull(tx.amountIDR); cls = 'is-in'; }
+    else if (k.sign === -1) { amt = '-' + ivFull(tx.amountIDR); cls = 'is-out'; }
+    else amt = ivFull(tx.amountIDR);
+    const color = k.sign === -1 ? 'var(--expense)' : k.sign === 1 ? 'var(--income)' : 'var(--info)';
+    return `
+      <div class="wl-tx is-static">
+        <span class="wl-tx-ic" style="--c:${color}">${lucideIconSvg(k.icon, 16)}</span>
+        <span class="wl-tx-main"><span class="wl-tx-title">${escapeHtml(title)}</span><span class="wl-tx-sub">${escapeHtml(sub)}</span></span>
+        <span class="wl-tx-nums"><strong class="${cls}">${escapeHtml(amt)}</strong></span>
+      </div>`;
+  }) + (txs.length > lim
+    ? `<button type="button" class="wl-more" onclick="wlInvestDetail(document.getElementById('wlDetail-invest'), ${lim + WL_PAGE})">Tampilkan ${Math.min(WL_PAGE, txs.length - lim)} lagi</button>`
+    : '');
+}
+
+/* Fresh data after a save: platform rows are fetched again on next open. */
+function wlInvalidateInvest() { Object.keys(WL_IV_TX).forEach(k => delete WL_IV_TX[k]); }
+
+function wlOpenPlatform(name) {
+  WL_PENDING = { scope: 'invest', key: name };
+  showPage('platformPage');
+  if (WL_PENDING) { WL.invest.focus = name; WL_PENDING = null; if (WL.invest.el) { wlLayout('invest', true); wlRenderDetail('invest'); } }
+}
+</script>

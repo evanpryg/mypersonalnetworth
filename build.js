@@ -104,6 +104,20 @@ function compile() {
     console.log(`   copied ${copied} static file(s) from public/`);
   }
 
+  // Card pictures for the wallet stack: public/cards/<brand id>.<png|jpg|webp>.
+  // The app reads this index instead of probing for files that may not exist.
+  const cardsDir = path.join(rootDir, 'public', 'cards');
+  const cardIndex = {};
+  if (fs.existsSync(cardsDir)) {
+    for (const f of fs.readdirSync(cardsDir)) {
+      const m = f.match(/^([a-z0-9-]+)\.(png|jpe?g|webp)$/i);
+      if (m) cardIndex[m[1].toLowerCase()] = f;
+    }
+  }
+  fs.mkdirSync(path.join(distDir, 'cards'), { recursive: true });
+  fs.writeFileSync(path.join(distDir, 'cards', 'index.json'), JSON.stringify(cardIndex));
+  if (Object.keys(cardIndex).length) console.log(`   card pictures: ${Object.keys(cardIndex).join(', ')}`);
+
   copyVendor(rootDir, distDir);
 
   console.log('✅ App compiled successfully to dist/index.html');

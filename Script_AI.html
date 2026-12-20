@@ -331,9 +331,12 @@ function mmAiInvestContext(inv, txs) {
   if (!inv || !inv.summary) return '';
   const s = inv.summary, out = [];
   const pl = s.totalProfitLossIDR || 0;
+  const tp = s.totalTradingPnLIDR || 0;
+  const ts = s.tradingStats || {};
+  const pnlLine = tp || ts.totalTrades ? `\n- PnL trading terealisasi (sudah masuk nilai portofolio): ${tp >= 0 ? '+' : '−'}${mmAiRp(Math.abs(tp))} (${ts.totalTrades || 0} catatan${ts.monthWinRate != null ? `; win rate bulan ini ${ts.monthWinRate.toFixed(1).replace('.', ',')}%` : ''})` : '';
   out.push(`\n## Investasi (Investment Tracker)\nDicatat terpisah dari akun Money Management di atas. Jangan menjumlahkan keduanya kecuali pengguna menanyakan total kekayaan; jika dijumlahkan, ingatkan bahwa bisa ada yang tercatat dua kali bila ada akun Money Management bertipe Investment.
-- Nilai portofolio total: ${mmAiRp(s.totalPortfolioValueIDR)} (aset ${mmAiRp(s.totalInvestedAssetsIDR)} + kas di platform ${mmAiRp(s.totalCashIDR)})
-- Modal di aset: ${mmAiRp(s.totalCapitalIDR)}; untung/rugi: ${pl >= 0 ? '+' : '−'}${mmAiRp(Math.abs(pl))} (${s.totalCapitalIDR > 0 ? mmAiPct(pl / s.totalCapitalIDR) : '0%'})
+- Nilai portofolio total: ${mmAiRp(s.totalPortfolioValueIDR)} (aset ${mmAiRp(s.totalInvestedAssetsIDR)} + kas di platform ${mmAiRp(s.totalCashIDR)}${tp ? ` + PnL trading ${tp >= 0 ? '+' : '−'}${mmAiRp(Math.abs(tp))}` : ''})
+- Modal di aset: ${mmAiRp(s.totalCapitalIDR)}; untung/rugi belum direalisasi: ${pl >= 0 ? '+' : '−'}${mmAiRp(Math.abs(pl))} (${s.totalCapitalIDR > 0 ? mmAiPct(pl / s.totalCapitalIDR) : '0%'})${pnlLine}
 - Target "${(inv.target && inv.target.name) || 'Target'}": ${mmAiRp(inv.target && inv.target.amount)}; tercapai ${mmAiPct(s.progressPercent)}, kurang ${mmAiRp(s.remainingAmountIDR)}
 - Rata-rata setoran per bulan: ${mmAiRp(s.averageMonthlyInvestmentIDR)}${s.estimatedMonthsLeft ? `; perkiraan target tercapai dalam ${s.estimatedMonthsLeft} bulan` : ''}`);
 

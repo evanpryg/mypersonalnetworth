@@ -76,17 +76,25 @@
     }
     // Re-render Insight page
     if (typeof INSIGHT_DATA !== 'undefined' && INSIGHT_DATA) renderFinancialInsight(INSIGHT_DATA);
+    // Re-render Trading PnL page
+    if (typeof pnlRender === 'function' && typeof PNL_STATE !== 'undefined' && PNL_STATE) pnlRender();
   }
 
   /* === UNIFIED APPLICATION NAVIGATION === */
   function navigateApp(target) {
-    if (target === 'investments' || target === 'dashboardPage' || target === 'platformPage' || target === 'historyPage' || target === 'settingsPage') {
-      if (currentWorkspace !== 'invest') switchWorkspace();
+    if (/^biz/.test(target)) {
+      if (currentWorkspace !== 'biz') setWorkspace('biz');
+      if (typeof bzShowPage === 'function') bzShowPage(target);
+      updateNavActive(target);
+      return;
+    }
+    if (target === 'investments' || target === 'dashboardPage' || target === 'platformPage' || target === 'pnlPage' || target === 'historyPage' || target === 'settingsPage') {
+      if (currentWorkspace !== 'invest') setWorkspace('invest');
       if (target === 'investments' || target === 'dashboardPage') showPage('dashboardPage');
       else showPage(target);
-      updateNavActive('investments');
+      updateNavActive(target === 'pnlPage' ? 'pnlPage' : 'investments');
     } else {
-      if (currentWorkspace !== 'money') switchWorkspace();
+      if (currentWorkspace !== 'money') setWorkspace('money');
       if (typeof mmShowPage === 'function') mmShowPage(target);
       updateNavActive(target);
     }
@@ -110,7 +118,8 @@
     // Mobile bottom tabs
     document.querySelectorAll('#mmBottomTabs .tab-item').forEach(btn => {
       const page = btn.getAttribute('data-page');
-      if (page === target) {
+      const also = (btn.getAttribute('data-also') || '').split(' ');
+      if (page === target || also.includes(target)) {
         btn.classList.add('active');
         btn.setAttribute('aria-current', 'page');
       } else if (page) {
@@ -163,9 +172,9 @@
     drawer.querySelectorAll('.ed-drawer-group[data-ws]').forEach(g => { g.hidden = g.dataset.ws !== ws; });
 
     // Active row = the page that is actually showing in the open workspace.
-    const wrap = document.getElementById(ws === 'invest' ? 'investWorkspace' : 'moneyWorkspace');
+    const wrap = document.getElementById(WS_META[ws].wrap);
     const page = wrap && wrap.querySelector('.page.active-page');
-    const pageId = page ? page.id : (ws === 'invest' ? 'dashboardPage' : 'mmDashboardPage');
+    const pageId = page ? page.id : WS_META[ws].home;
     let i = 0;
     drawer.querySelectorAll('.ed-ws-tile, .ed-drawer-group:not([hidden]) > .ed-drawer-item, .ed-drawer-label').forEach(el => {
       el.style.setProperty('--i', i++);
@@ -187,6 +196,8 @@
     const investVal = document.getElementById('edWsInvestVal');
     if (moneyVal) moneyVal.textContent = figure('mmNetWorthValue', mmReady, 'Keuangan harian');
     if (investVal) investVal.textContent = figure('progressMainValue', !!LATEST_DASHBOARD_DATA, 'Portofolio');
+    const bizVal = document.getElementById('edWsBizVal');
+    if (bizVal) bizVal.textContent = typeof bzDrawerFigure === 'function' ? bzDrawerFigure() : 'Arus kas usaha';
 
     const moniIc = document.getElementById('edMoniIc');
     if (moniIc && !moniIc.firstChild && typeof moniSVG === 'function') moniIc.innerHTML = moniSVG('happy', { shadow: false });
@@ -194,7 +205,7 @@
 
   function edDrawerGo(target) {
     navigateApp(target);
-    if (target === 'dashboardPage' || target === 'platformPage' || target === 'historyPage' || target === 'settingsPage') {
+    if (target === 'dashboardPage' || target === 'platformPage' || target === 'pnlPage' || target === 'historyPage' || target === 'settingsPage' || /^biz/.test(target)) {
       window.scrollTo(0, 0);
     }
     toggleMobileNavDrawer(false);
@@ -203,7 +214,7 @@
   function edDrawerWorkspace(ws) {
     if (window.MM_NATIVE && MM_NATIVE.haptic) MM_NATIVE.haptic('light');
     if (ws === currentWorkspace) { toggleMobileNavDrawer(false); return; }
-    switchWorkspace();
+    setWorkspace(ws);
     window.scrollTo(0, 0);
     edDrawerSync();
     // Let the tile's pop land before the drawer slides away.
@@ -236,6 +247,12 @@
     const active = document.querySelector(`#investBottomTabs .tab-item[data-page="${pageId}"]`);
     if (active) active.classList.add('active');
     if (pageId === 'historyPage') loadHistory();
+    if (pageId === 'pnlPage' && typeof pnlLoad === 'function') pnlLoad();
+    if (typeof wlOnPage === 'function') wlOnPage(pageId);
+    // Keep desktop sidebar active state in sync for Invest subpages
+    if (typeof updateNavActive === 'function') updateNavActive(pageId === 'pnlPage' ? 'pnlPage' : 'investments');
+    // The card stack deals in again each time the page is entered.
+    if (pageId === 'platformPage' && LATEST_DASHBOARD_DATA) renderPlatformAccounts(LATEST_DASHBOARD_DATA.portfolio);
   }
 
   /* === FAB === */
@@ -803,6 +820,13 @@
         </dl>`;
     }
 
+    // Each account is drawn as its card, in one wallet stack (Script_Wallet).
+    if (typeof wlRenderInvest === 'function') {
+      wlRenderInvest(list, platforms);
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      return;
+    }
+
     list.innerHTML = platforms.map((p, idx) => {
       const share = total > 0 ? p.value / total : 0;
       const retCls = p.ret === null ? '' : p.ret > 0 ? 'positive' : p.ret < 0 ? 'negative' : '';
@@ -879,6 +903,7 @@
 
   // From the dashboard: jump to one platform's card, opened.
   function ivOpenPlatform(name) {
+    if (typeof wlOpenPlatform === 'function') { wlOpenPlatform(name); return; }
     IV_PF_COLLAPSED.delete(name);
     IV_PF_OPENED.add(name);
     showPage('platformPage');
@@ -1254,6 +1279,10 @@
       plEl.textContent = ivFull(pl, true);
       plEl.className = 'iv-pl-amount ' + (pl > 0 ? 'positive' : pl < 0 ? 'negative' : '');
     }
+    const tradingNet = Number(summary.totalTradingPnLIDR) || 0;
+    setText('ivHeroChangeNote', tradingNet
+      ? `belum direalisasi · PnL trading ${ivShort(tradingNet)}`
+      : 'belum direalisasi');
 
     const progress = Math.min(summary.progressPercent || 0, 1);
     const progressDisplay = Math.round(progress * 1000) / 10;
@@ -1278,6 +1307,7 @@
     renderDcaPlanSimulator();
     renderPlatformCash(data.portfolio || []);
     renderPlatformAccounts(data.portfolio || []);
+    if (typeof ivRenderPnlSummary === 'function') ivRenderPnlSummary(data);
     ivRenderGrowth();
   }
 
@@ -1315,7 +1345,7 @@
       const isNow = m.month === nowKey;
       const prev = at > 0 ? Math.max(all[at - 1].book, 0) : 0;
       const value = isNow ? market : m.book;
-      return { key: m.month, net: m.net, value, prev, change: value - prev, isNow };
+      return { key: m.month, net: m.net, pnl: m.pnl || 0, value, prev, change: value - prev, isNow };
     });
   }
 
@@ -1349,12 +1379,14 @@
     if (IV_GROWTH_MODE === 'flow') {
       read.innerHTML = `${label}<span>Setoran bersih <b class="${cls(m.net)}">${ivFull(m.net, true)}</b></span>`;
     } else if (m.isNow) {
-      const mkt = m.value - (m.prev + m.net);
+      const pnl = m.pnl || 0;
+      const mkt = m.value - (m.prev + m.net + pnl);
       read.innerHTML = `${label}<span>${ivFull(m.value)} · <b class="${cls(m.change)}">${ivFull(m.change, true)}</b></span>`
-        + `<small>Setoran ${ivFull(m.net, true)} · pasar <span class="${cls(mkt)}">${ivFull(mkt, true)}</span> · nilai pasar hari ini</small>`;
+        + `<small>Setoran ${ivFull(m.net, true)}${pnl ? ` · trading <span class="${cls(pnl)}">${ivFull(pnl, true)}</span>` : ''} · pasar <span class="${cls(mkt)}">${ivFull(mkt, true)}</span> · nilai pasar hari ini</small>`;
     } else {
+      const pnl = m.pnl || 0;
       read.innerHTML = `${label}<span>${ivFull(m.value)} · <b class="${cls(m.change)}">${ivFull(m.change, true)}</b></span>`
-        + `<small>Dana di portofolio akhir bulan (dari setoran)</small>`;
+        + `<small>Dana di portofolio akhir bulan${pnl ? ` (termasuk trading <span class="${cls(pnl)}">${ivFull(pnl, true)}</span>)` : ' (dari setoran)'}</small>`;
     }
   }
 
@@ -2056,60 +2088,52 @@
     showToast(error.message || 'Something went wrong.', 'error');
   }
 
-  /* === WORKSPACE SWITCHER === */
-  let currentWorkspace = 'money'; // 'invest' or 'money'
+  /* === WORKSPACE SWITCHER ===
+     Three ledgers: Money (personal), Investasi, Bisnis. Tapping the title
+     or the dots steps through them in that order; the drawer jumps
+     straight to one. */
+  let currentWorkspace = 'money'; // 'money' | 'invest' | 'biz'
+  const WS_ORDER = ['money', 'invest', 'biz'];
+  const WS_META = {
+    money:  { wrap: 'moneyWorkspace',  tabs: 'mmBottomTabs',     title: 'Money Management',   home: 'mmDashboardPage', nav: 'mmDashboardPage' },
+    invest: { wrap: 'investWorkspace', tabs: 'investBottomTabs', title: 'Investment Tracker', home: 'dashboardPage',   nav: 'investments' },
+    biz:    { wrap: 'bizWorkspace',    tabs: 'bizBottomTabs',    title: 'Business',           home: 'bizHomePage',     nav: 'bizHomePage' }
+  };
 
-  // Both workspaces share the Fresh theme (Style_Fresh.html). body.ws-invest
-  // still marks which one is open: the drawer, the Android back button and a
-  // few Investment-only rules read it.
+  // All workspaces share the Fresh theme (Style_Fresh.html). body.ws-invest /
+  // body.ws-biz mark which one is open: the drawer, the Android back button
+  // and a few workspace-only rules read them.
   function ivApplyWorkspaceTheme() {
-    const invest = currentWorkspace === 'invest';
-    document.body.classList.toggle('ws-invest', invest);
+    document.body.classList.toggle('ws-invest', currentWorkspace === 'invest');
+    document.body.classList.toggle('ws-biz', currentWorkspace === 'biz');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', '#0A0A0A');
   }
 
-  function switchWorkspace() {
-    const investWrap = document.getElementById('investWorkspace');
-    const moneyWrap = document.getElementById('moneyWorkspace');
-    const investTabs = document.getElementById('investBottomTabs');
-    const moneyTabs = document.getElementById('mmBottomTabs');
+  function setWorkspace(ws) {
+    if (!WS_META[ws]) return;
+    currentWorkspace = ws;
+    Object.keys(WS_META).forEach(k => {
+      const m = WS_META[k], on = k === ws;
+      const wrap = document.getElementById(m.wrap), tabs = document.getElementById(m.tabs);
+      if (wrap) wrap.style.display = on ? 'block' : 'none';
+      if (tabs) tabs.style.display = on ? 'flex' : 'none';
+    });
     const title = document.getElementById('workspaceTitle');
-    const dots = document.querySelectorAll('.ws-dot');
-
-    if (currentWorkspace === 'invest') {
-      currentWorkspace = 'money';
-      investWrap.style.display = 'none';
-      moneyWrap.style.display = 'block';
-      investTabs.style.display = 'none';
-      moneyTabs.style.display = 'flex';
-      title.textContent = 'Money Management';
-      // Dot indicator: first active
-      dots[0].classList.add('active');
-      dots[1].classList.remove('active');
-      updateNavActive('mmDashboardPage');
-      // Only load if no cache
-      if (typeof mmLoadDashboard === 'function') mmLoadDashboard(true);
-    } else {
-      currentWorkspace = 'invest';
-      moneyWrap.style.display = 'none';
-      investWrap.style.display = 'block';
-      moneyTabs.style.display = 'none';
-      investTabs.style.display = 'flex';
-      title.textContent = 'Investment Tracker';
-      // Dot indicator: second active
-      dots[0].classList.remove('active');
-      dots[1].classList.add('active');
-      updateNavActive('investments');
-      // Only load if no cache
-      loadDashboard(true);
-    }
-
+    title.textContent = WS_META[ws].title;
+    document.querySelectorAll('.ws-dot').forEach((d, i) => d.classList.toggle('active', i === WS_ORDER.indexOf(ws)));
+    updateNavActive(WS_META[ws].nav);
+    // Each ledger loads (or reuses its cache) when it is opened.
+    if (ws === 'money' && typeof mmLoadDashboard === 'function') mmLoadDashboard(true);
+    if (ws === 'invest') loadDashboard(true);
+    if (ws === 'biz' && typeof bzLoad === 'function') bzLoad();
     ivApplyWorkspaceTheme();
-
-    // Animate header title
     title.style.opacity = '0';
     setTimeout(() => { title.style.opacity = '1'; }, 100);
+  }
+
+  function switchWorkspace() {
+    setWorkspace(WS_ORDER[(WS_ORDER.indexOf(currentWorkspace) + 1) % WS_ORDER.length]);
   }
 
   /* ============================================================

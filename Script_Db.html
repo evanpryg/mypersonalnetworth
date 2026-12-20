@@ -93,6 +93,16 @@ function mapRowToDb(row) {
 }
 
 // Helpers
+// The business tables only exist once migrations/005_business.sql has run.
+function bizMissing_(err) {
+  var code = err && err.code, msg = String(err && err.message || '');
+  return code === '42P01' || code === 'PGRST205' || /biz_(account|transactions)/.test(msg) && /(does not exist|could not find)/i.test(msg);
+}
+// The trading PnL table only exists once migrations/006_trading_pnl.sql has run.
+function pnlMissing_(err) {
+  var code = err && err.code, msg = String(err && err.message || '');
+  return code === '42P01' || code === 'PGRST205' || /trading_pnl/.test(msg) && /(does not exist|could not find)/i.test(msg);
+}
 function normalize_(value) { return String(value || '').trim(); }
 function normalizeUpper_(value) { return normalize_(value).toUpperCase(); }
 function toNumber_(value) { var n = Number(value); return isNaN(n) ? 0 : n; }
@@ -341,7 +351,46 @@ var DB_API = {
     var cashItems = portfolio.filter(function(i) { return i.Sector === 'Cash'; });
     var totalInvestedAssetsIDR = investedAssets.reduce(function(s,i) { return s + i.CurrentValueIDR; }, 0);
     var totalCashIDR = cashItems.reduce(function(s,i) { return s + i.CurrentValueIDR; }, 0);
-    var totalPortfolioValueIDR = totalInvestedAssetsIDR + totalCashIDR;
+
+    // Realized trading PnL (from trading_pnl table, migration 006).
+    // Included directly in totalPortfolioValueIDR so net worth and goal
+    // progress reflect both holdings and realized trading results.
+    var pnlData = { ready: false, entries: [] };
+    try { pnlData = await this.pnlGetData(); } catch (e) { console.warn('Trading PnL could not be loaded:', e); }
+    var pnlEntries = (pnlData && pnlData.entries) || [];
+    var totalTradingPnLIDR = pnlEntries.reduce(function(s, e) { return s + toNumber_(e.amount); }, 0);
+    var tradingStats = (function(entries) {
+      var now = new Date();
+      var nowMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      var mByDay = {}, mTrades = 0, mPnL = 0;
+      entries.forEach(function(e) {
+        if (String(e.date || '').slice(0, 7) !== nowMonth) return;
+        mTrades++;
+        mPnL += toNumber_(e.amount);
+        mByDay[e.date] = (mByDay[e.date] || 0) + toNumber_(e.amount);
+      });
+      var mWin = 0, mLoss = 0, mBe = 0;
+      Object.values(mByDay).forEach(function(net) {
+        if (net > 0) mWin++;
+        else if (net < 0) mLoss++;
+        else mBe++;
+      });
+      var mDecided = mWin + mLoss;
+      return {
+        ready: !!(pnlData && pnlData.ready),
+        totalPnLIDR: totalTradingPnLIDR,
+        totalTrades: entries.length,
+        month: nowMonth,
+        monthPnLIDR: mPnL,
+        monthTrades: mTrades,
+        monthWinDays: mWin,
+        monthLossDays: mLoss,
+        monthBeDays: mBe,
+        monthWinRate: mDecided > 0 ? (mWin / mDecided) * 100 : null
+      };
+    })(pnlEntries);
+
+    var totalPortfolioValueIDR = totalInvestedAssetsIDR + totalCashIDR + totalTradingPnLIDR;
     var totalCapitalIDR = investedAssets.reduce(function(s,i) { return s + i.TotalCapitalIDR; }, 0);
     var totalProfitLossIDR = investedAssets.reduce(function(s,i) { return s + i.ProfitLossIDR; }, 0);
     var targetAmount = toNumber_(target.TargetAmount) || 100000000;
@@ -357,11 +406,12 @@ var DB_API = {
 
     // Month-by-month money in the portfolio, for the growth chart. Buy/Sell
     // only move money between cash and an asset, so they do not change it;
-    // deposits, withdrawals, transfers, initial holdings and cash
-    // adjustments do. `net` is what was put in (adjustments excluded),
-    // `book` the running total at month end. Market prices are only known
-    // for today, so the client swaps the current month for market value.
-    var monthlyGrowth = (function(txs) {
+    // deposits, withdrawals, transfers, initial holdings, cash adjustments,
+    // and realized trading PnL do. `net` is what was put in (adjustments &
+    // PnL excluded), `pnl` is realized trading PnL, `book` the running total
+    // at month end. Market prices are only known for today, so the client
+    // swaps the current month for market value.
+    var monthlyGrowth = (function(txs, pEntries) {
       function monthKey(d) {
         var str = String(d || '');
         var m = str.match(/^(\d{4})-(\d{2})/);
@@ -371,6 +421,10 @@ var DB_API = {
         return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
       }
       var byMonth = {};
+      function ensureM(k) {
+        if (!byMonth[k]) byMonth[k] = { net: 0, adj: 0, pnl: 0 };
+        return byMonth[k];
+      }
       txs.forEach(function(r) {
         var type = normalize_(r.TransactionType), platform = normalize_(r.Platform);
         if (!platform || !type) return;
@@ -382,9 +436,14 @@ var DB_API = {
         else return;
         var k = monthKey(r.Date);
         if (!k) return;
-        if (!byMonth[k]) byMonth[k] = { net: 0, adj: 0 };
-        byMonth[k].net += net;
-        byMonth[k].adj += adj;
+        var m = ensureM(k);
+        m.net += net;
+        m.adj += adj;
+      });
+      (pEntries || []).forEach(function(e) {
+        var k = monthKey(e.date);
+        if (!k) return;
+        ensureM(k).pnl += toNumber_(e.amount);
       });
       var keys = Object.keys(byMonth).sort();
       if (!keys.length) return [];
@@ -395,14 +454,14 @@ var DB_API = {
       var y = Number(keys[0].slice(0, 4)), mo = Number(keys[0].slice(5, 7));
       for (var guard = 0; guard < 600; guard++) {
         var k = y + '-' + String(mo).padStart(2, '0');
-        var e = byMonth[k] || { net: 0, adj: 0 };
-        book += e.net + e.adj;
-        out.push({ month: k, net: e.net, adj: e.adj, book: book });
+        var e = byMonth[k] || { net: 0, adj: 0, pnl: 0 };
+        book += e.net + e.adj + e.pnl;
+        out.push({ month: k, net: e.net, adj: e.adj, pnl: e.pnl, book: book });
         if (k === last) break;
         mo++; if (mo > 12) { mo = 1; y++; }
       }
       return out;
-    })(transactions);
+    })(transactions, pnlEntries);
 
     var sectorMap = {};
     portfolio.forEach(function(i) { if (!sectorMap[i.Sector]) sectorMap[i.Sector]=0; sectorMap[i.Sector]+=i.CurrentValueIDR; });
@@ -424,7 +483,7 @@ var DB_API = {
       return uw.map(function(i){var p=tg>0?i.gapPercent/tg:0;return{sector:i.sector,actualPercent:i.actualPercent,targetPercent:i.targetPercent,gapPercent:i.gapPercent,portion:p,suggestedAmountIDR:tc*p};}).sort(function(a,b){return b.suggestedAmountIDR-a.suggestedAmountIDR;});
     })(allocationBySector, totalCashIDR);
 
-    return { target:{name:target.TargetName||'First 100 Million',amount:targetAmount,currency:target.TargetCurrency||'IDR'}, summary:{totalPortfolioValueIDR:totalPortfolioValueIDR,totalInvestedAssetsIDR:totalInvestedAssetsIDR,totalCashIDR:totalCashIDR,totalCapitalIDR:totalCapitalIDR,totalProfitLossIDR:totalProfitLossIDR,progressPercent:progressPercent,remainingAmountIDR:remainingAmountIDR,averageMonthlyInvestmentIDR:averageMonthlyInvestmentIDR,estimatedMonthsLeft:estimatedMonthsLeft}, allocationTargets:allocationTargets, allocationBySector:allocationBySector, cashByPlatform:cashByPlatform, rebalanceSuggestions:rebalanceSuggestions, portfolio:portfolio, monthlyGrowth:monthlyGrowth };
+    return { target:{name:target.TargetName||'First 100 Million',amount:targetAmount,currency:target.TargetCurrency||'IDR'}, summary:{totalPortfolioValueIDR:totalPortfolioValueIDR,totalInvestedAssetsIDR:totalInvestedAssetsIDR,totalCashIDR:totalCashIDR,totalTradingPnLIDR:totalTradingPnLIDR,tradingStats:tradingStats,totalCapitalIDR:totalCapitalIDR,totalProfitLossIDR:totalProfitLossIDR,progressPercent:progressPercent,remainingAmountIDR:remainingAmountIDR,averageMonthlyInvestmentIDR:averageMonthlyInvestmentIDR,estimatedMonthsLeft:estimatedMonthsLeft}, allocationTargets:allocationTargets, allocationBySector:allocationBySector, cashByPlatform:cashByPlatform, rebalanceSuggestions:rebalanceSuggestions, portfolio:portfolio, monthlyGrowth:monthlyGrowth };
   },
 
   async addTransaction(payload) {
@@ -534,6 +593,20 @@ var DB_API = {
     return { transactions:transactions };
   },
 
+  // Every live row of one platform, newest first — the card detail on the
+  // Platform page. History keeps its own 50-row window.
+  async getPlatformTransactions(platform) {
+    var name = normalize_(platform);
+    if (!name) return { transactions: [] };
+    var pat = name.replace(/[\\%_]/g, function(c){return '\\'+c;});
+    var res = await _sb.from('transactions').select('*').ilike('platform', pat).order('date', { ascending:false }).order('id', { ascending:false }).limit(300);
+    if (res.error) throw res.error;
+    var transactions = (res.data||[]).map(mapRowToFrontend).filter(function(r){return normalize_(r.Status||'Active')!=='Deleted';}).map(function(row){
+      return { rowNumber:row.id, date:formatDateForClient_(row.Date), platform:row.Platform||'', sector:row.Sector||'', asset:row.Asset||'', transactionType:row.TransactionType||'', amountIDR:toNumber_(row.AmountIDR), notes:row.Notes||'' };
+    });
+    return { transactions: transactions };
+  },
+
   async deleteTransaction(rowNumber) {
     // Look up the row to check for a linked transfer (negative mm_tx_id).
     var { data: row } = await _sb.from('transactions').select('mm_tx_id').eq('id', rowNumber).maybeSingle();
@@ -572,13 +645,47 @@ var DB_API = {
 
   async mmUpdateAccount(payload) {
     var up = {};
-    if (payload.name!==undefined) up.Name=normalize_(payload.name);
+    // Transactions point at an account by its NAME (mm_transactions.account /
+    // accountto), not by its id. Renaming only the account row left every
+    // old transaction on the old name: the renamed account lost its history
+    // and its balance fell back to the opening balance. Rename them too.
+    var oldName = null, newName = payload.name!==undefined ? normalize_(payload.name) : null;
+    if (newName !== null) {
+      if (!newName) throw new Error('Nama rekening wajib diisi.');
+      var cur = await _sb.from('mm_accounts').select('accountid,name,status');
+      if (cur.error) throw cur.error;
+      var me = (cur.data||[]).find(function(r){return r.accountid===payload.id;});
+      if (!me) throw new Error('Rekening tidak ditemukan.');
+      oldName = normalize_(me.name);
+      var clash = (cur.data||[]).some(function(r){
+        return r.accountid!==payload.id && normalize_(r.status||'Active')!=='Deleted' && normalize_(r.name).toLowerCase()===newName.toLowerCase();
+      });
+      // Two accounts with one name would merge their transactions for good.
+      if (clash) throw new Error('Sudah ada rekening bernama "'+newName+'".');
+    }
+    if (payload.name!==undefined) up.Name=newName;
     if (payload.icon!==undefined) up.Icon=normalize_(payload.icon);
     if (payload.initialBalance!==undefined) up.InitialBalance=toNumber_(payload.initialBalance);
     if (payload.order!==undefined) up.Order=toNumber_(payload.order);
     if (payload.showOnDashboard!==undefined) up.ShowOnDashboard=payload.showOnDashboard?'true':'false';
     var { error } = await _sb.from('mm_accounts').update(mapRowToDb(up)).eq('accountid',payload.id);
     if (error) throw error;
+    if (oldName !== null && oldName !== newName) {
+      // Balances match names case-insensitively, so the rename does too.
+      // Escape LIKE wildcards: a name with "_" or "%" must match literally.
+      var pat = oldName.replace(/[\\%_]/g, function(c){return '\\'+c;});
+      var r1 = await _sb.from('mm_transactions').update({account:newName}).ilike('account',pat);
+      var r2 = r1.error ? null : await _sb.from('mm_transactions').update({accountto:newName}).ilike('accountto',pat);
+      var txErr = r1.error || (r2 && r2.error);
+      if (txErr) {
+        // Put everything back under the old name rather than leave the
+        // account split from its history.
+        var esc = newName.replace(/[\\%_]/g, function(c){return '\\'+c;});
+        await _sb.from('mm_transactions').update({account:oldName}).ilike('account',esc);
+        await _sb.from('mm_accounts').update({name:oldName}).eq('accountid',payload.id);
+        throw new Error('Gagal mengganti nama di transaksi, nama lama dikembalikan. (' + (txErr.message||txErr) + ')');
+      }
+    }
     return { success:true, message:'Account updated.' };
   },
 
@@ -652,6 +759,113 @@ var DB_API = {
     return { success:true, message:'Transaction saved.' };
   },
 
+  /* === BUSINESS (migrations/005_business.sql) ===
+     A ledger of its own so business money never mixes with personal
+     records. Profit = Income − Expense. Capital In / Owner Draw move money
+     between a personal account and the business: each also writes the
+     personal side in mm_transactions and the two rows point at each other
+     through mm_tx_id. Until 005 has been run every read answers
+     { ready:false } instead of throwing, so the app can say what to do. */
+  async bizGetData() {
+    var acc = await _sb.from('biz_account').select('*').eq('id', 1).maybeSingle();
+    if (acc.error) { if (bizMissing_(acc.error)) return { ready: false }; throw acc.error; }
+    var a = acc.data;
+    if (!a) {
+      var ins = await _sb.from('biz_account').insert({ id: 1 }).select('*').maybeSingle();
+      if (ins.error) throw ins.error;
+      a = ins.data || { name: 'Kas Bisnis', initialbalance: 0 };
+    }
+    var rows = [];
+    for (var from = 0; ; from += PAGE_SIZE) {
+      var page = await _sb.from('biz_transactions').select('*').neq('status', 'Deleted')
+        .order('date', { ascending: false }).order('id', { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+      if (page.error) { if (bizMissing_(page.error)) return { ready: false }; throw page.error; }
+      rows = rows.concat(page.data);
+      if (page.data.length < PAGE_SIZE) break;
+    }
+    return {
+      ready: true,
+      account: { name: normalize_(a.name) || 'Kas Bisnis', initialBalance: toNumber_(a.initialbalance), startDate: formatDateForClient_(a.startdate) },
+      transactions: rows.map(function (r) {
+        return { id: r.id, date: formatDateForClient_(r.date), type: normalize_(r.type), category: normalize_(r.category),
+                 amount: toNumber_(r.amount), notes: normalize_(r.notes), mmTxId: r.mm_tx_id || null };
+      })
+    };
+  },
+
+  async bizSaveAccount(payload) {
+    var name = normalize_(payload.name);
+    if (!name) throw new Error('Nama kas bisnis wajib diisi.');
+    var cur = await _sb.from('biz_account').select('name').eq('id', 1).maybeSingle();
+    if (cur.error) throw cur.error;
+    var before = cur.data ? normalize_(cur.data.name) : '';
+    var { error } = await _sb.from('biz_account').upsert({ id: 1, name: name, initialbalance: toNumber_(payload.initialBalance) });
+    if (error) throw error;
+    // Personal transfers name the business as "Bisnis:<name>"; keep them pointing at it.
+    if (before && before !== name) {
+      var r = await _sb.from('mm_transactions').update({ accountto: 'Bisnis:' + name }).eq('accountto', 'Bisnis:' + before);
+      if (r.error) console.warn('Business rename not carried to transfers:', r.error.message);
+    }
+    return { success: true };
+  },
+
+  async bizAddTransaction(payload) {
+    var type = normalize_(payload.type);
+    if (type !== 'Income' && type !== 'Expense') throw new Error('Jenis transaksi bisnis tidak dikenal.');
+    var amount = toNumber_(payload.amount);
+    if (!(amount > 0)) throw new Error('Nominal harus lebih dari 0.');
+    var { error } = await _sb.from('biz_transactions').insert({
+      date: payload.date || localISODate(), type: type, category: normalize_(payload.category) || 'Lainnya',
+      amount: amount, notes: normalize_(payload.notes), status: 'Active'
+    });
+    if (error) throw error;
+    return { success: true };
+  },
+
+  // dir 'in': personal account → business (setor modal), a Transfer on the personal side.
+  // dir 'out': business → personal account, personal Income in category "Bisnis".
+  async bizTransfer(payload) {
+    var dir = payload.dir === 'out' ? 'out' : 'in';
+    var personal = normalize_(payload.account);
+    var amount = toNumber_(payload.amount);
+    var date = payload.date || localISODate();
+    if (!personal) throw new Error('Pilih rekening pribadi.');
+    if (!(amount > 0)) throw new Error('Nominal harus lebih dari 0.');
+    var acc = await _sb.from('biz_account').select('name').eq('id', 1).maybeSingle();
+    if (acc.error) throw acc.error;
+    var bizName = acc.data ? normalize_(acc.data.name) : 'Kas Bisnis';
+    var notes = normalize_(payload.notes);
+    var mmRow = dir === 'in'
+      ? { Date: date, Type: 'Transfer', Account: personal, AccountTo: 'Bisnis:' + bizName, Category: '', Subcategory: '', Amount: amount, Notes: notes || 'Setor modal ke ' + bizName, Status: 'Active' }
+      : { Date: date, Type: 'Income', Account: personal, AccountTo: '', Category: 'Bisnis', Subcategory: 'Ambil dari bisnis', Amount: amount, Notes: notes || 'Ambil dari ' + bizName, Status: 'Active' };
+    var { data, error } = await _sb.from('mm_transactions').insert(mapRowToDb(mmRow)).select('id');
+    if (error) throw error;
+    var mmId = data && data[0] ? data[0].id : null;
+    var biz = await _sb.from('biz_transactions').insert({
+      date: date, type: dir === 'in' ? 'Capital In' : 'Owner Draw', category: dir === 'in' ? 'Modal' : 'Prive',
+      amount: amount, notes: notes || (dir === 'in' ? 'Dari ' : 'Ke ') + personal, mm_tx_id: mmId, status: 'Active'
+    });
+    if (biz.error) {
+      // No shared transaction across two calls: undo the personal side.
+      if (mmId) await _sb.from('mm_transactions').delete().eq('id', mmId);
+      throw new Error('Transfer dibatalkan — sisi bisnis gagal disimpan: ' + (biz.error.message || biz.error));
+    }
+    return { success: true };
+  },
+
+  async bizDeleteTransaction(id) {
+    var cur = await _sb.from('biz_transactions').select('mm_tx_id').eq('id', id).maybeSingle();
+    if (cur.error) throw cur.error;
+    var { error } = await _sb.from('biz_transactions').update({ status: 'Deleted' }).eq('id', id);
+    if (error) throw error;
+    if (cur.data && cur.data.mm_tx_id) {
+      var pair = await _sb.from('mm_transactions').update({ status: 'Deleted' }).eq('id', cur.data.mm_tx_id);
+      if (pair.error) console.warn('Paired personal row not deleted:', pair.error.message);
+    }
+    return { success: true };
+  },
+
   async mmDeleteTransaction(rowNumber) {
     // Soft delete, matching accounts/categories — reads already skip Status='Deleted'.
     var { error } = await _sb.from('mm_transactions').update({status:'Deleted'}).eq('id',rowNumber);
@@ -660,6 +874,9 @@ var DB_API = {
     // Tolerated if mm_tx_id has not been added to `transactions` yet.
     var pair = await _sb.from('transactions').update({status:'Deleted'}).eq('mm_tx_id',rowNumber);
     if (pair.error) console.warn('Paired investment row not cascaded:', pair.error.message);
+    // …and the business side of a modal/prive transfer (tolerated before 005).
+    var bizPair = await _sb.from('biz_transactions').update({status:'Deleted'}).eq('mm_tx_id',rowNumber);
+    if (bizPair.error && !bizMissing_(bizPair.error)) console.warn('Paired business row not cascaded:', bizPair.error.message);
     return { success:true, message:'Transaction deleted.' };
   },
 
@@ -670,6 +887,8 @@ var DB_API = {
     // silently desyncs the portfolio from the ledger.
     var pair = await _sb.from('transactions').update({date:payload.date,amountidr:toNumber_(payload.amount)}).eq('mm_tx_id',payload.rowNumber);
     if (pair.error) console.warn('Paired investment row not updated:', pair.error.message);
+    var bizPair = await _sb.from('biz_transactions').update({date:payload.date,amount:toNumber_(payload.amount)}).eq('mm_tx_id',payload.rowNumber);
+    if (bizPair.error && !bizMissing_(bizPair.error)) console.warn('Paired business row not updated:', bizPair.error.message);
     return { success:true, message:'Transaction updated.' };
   },
 
@@ -1167,7 +1386,7 @@ var DB_API = {
     }
 
     var investmentData=null;
-    try{var dashData=await this.getDashboardData();investmentData={totalValue:dashData.summary.totalPortfolioValueIDR,totalCapital:dashData.summary.totalCapitalIDR,totalCash:dashData.summary.totalCashIDR,profitLoss:dashData.summary.totalProfitLossIDR,returnPercent:dashData.summary.totalCapitalIDR>0?(dashData.summary.totalProfitLossIDR/dashData.summary.totalCapitalIDR)*100:0,allocationBySector:dashData.allocationBySector||[],rebalanceSuggestions:dashData.rebalanceSuggestions||[],portfolio:(dashData.portfolio||[]).filter(function(p){return p.Sector!=='Cash'&&p.TotalCapitalIDR>0;})};}catch(e){console.warn("Investment data could not be computed:",e);}
+    try{var dashData=await this.getDashboardData();investmentData={totalValue:dashData.summary.totalPortfolioValueIDR,totalCapital:dashData.summary.totalCapitalIDR,totalCash:dashData.summary.totalCashIDR,tradingPnL:dashData.summary.totalTradingPnLIDR||0,profitLoss:dashData.summary.totalProfitLossIDR,returnPercent:dashData.summary.totalCapitalIDR>0?(dashData.summary.totalProfitLossIDR/dashData.summary.totalCapitalIDR)*100:0,allocationBySector:dashData.allocationBySector||[],rebalanceSuggestions:dashData.rebalanceSuggestions||[],portfolio:(dashData.portfolio||[]).filter(function(p){return p.Sector!=='Cash'&&p.TotalCapitalIDR>0;})};}catch(e){console.warn("Investment data could not be computed:",e);}
 
     var dailyIncomeAvg=dayOfMonth>0?totalIncome/dayOfMonth:0,dailyExpenseAvg=dayOfMonth>0?totalExpense/dayOfMonth:0;
     var predictedIncome=isCurrentMonth ? totalIncome+(dailyIncomeAvg*remainingDays) : totalIncome;
@@ -1231,6 +1450,83 @@ var DB_API = {
     else if(target==='all'){await _sb.from('mm_transactions').delete().neq('id',0);await _sb.from('mm_accounts').delete().neq('accountid','');await _sb.from('mm_categories').delete().neq('id',0);await _sb.from('mm_allocation').delete().neq('category','');}
     else return{success:false,message:'Target tidak valid.'};
     return{success:true,message:'Data keuangan berhasil direset.'};
+  },
+
+  /* --- Trading PnL Calendar (migration 006) ---
+     Realized profit/loss entries inside Investment Tracker. Until 006 has
+     been run, reads answer { ready:false, entries:[] } instead of throwing
+     so the dashboard never breaks and the PnL page explains the setup. */
+  async pnlGetData() {
+    var rows = [];
+    for (var from = 0; ; from += PAGE_SIZE) {
+      var page = await _sb.from('trading_pnl').select('*').neq('status', 'Deleted')
+        .order('date', { ascending: false }).order('id', { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+      if (page.error) { if (pnlMissing_(page.error)) return { ready: false, entries: [] }; throw page.error; }
+      rows = rows.concat(page.data || []);
+      if (!page.data || page.data.length < PAGE_SIZE) break;
+    }
+    return {
+      ready: true,
+      entries: rows.map(function (r) {
+        return {
+          id: r.id,
+          date: formatDateForClient_(r.date),
+          amount: toNumber_(r.amount),
+          market: normalize_(r.market),
+          pair: normalize_(r.pair),
+          platform: normalize_(r.platform),
+          notes: normalize_(r.notes)
+        };
+      })
+    };
+  },
+
+  async pnlAddEntry(payload) {
+    var date = normalize_(payload.date);
+    var amount = toNumber_(payload.amount);
+    if (!date) throw new Error('Tanggal wajib diisi.');
+    if (!amount) throw new Error('Nominal PnL tidak boleh 0.');
+    var { error } = await _sb.from('trading_pnl').insert({
+      date: date,
+      amount: amount,
+      market: normalize_(payload.market),
+      pair: normalize_(payload.pair),
+      platform: normalize_(payload.platform),
+      notes: normalize_(payload.notes),
+      status: 'Active'
+    });
+    if (error) {
+      if (pnlMissing_(error)) throw new Error('Jalankan migrations/006_trading_pnl.sql di Supabase dulu.');
+      throw error;
+    }
+    return { success: true, message: 'PnL trading tersimpan.' };
+  },
+
+  async pnlUpdateEntry(payload) {
+    var id = payload.id;
+    var date = normalize_(payload.date);
+    var amount = toNumber_(payload.amount);
+    if (!id) throw new Error('ID catatan tidak ditemukan.');
+    if (!date) throw new Error('Tanggal wajib diisi.');
+    if (!amount) throw new Error('Nominal PnL tidak boleh 0.');
+    var { error } = await _sb.from('trading_pnl').update({
+      date: date,
+      amount: amount,
+      market: normalize_(payload.market),
+      pair: normalize_(payload.pair),
+      platform: normalize_(payload.platform),
+      notes: normalize_(payload.notes)
+    }).eq('id', id);
+    if (error) throw error;
+    return { success: true, message: 'PnL trading diperbarui.' };
+  },
+
+  async pnlDeleteEntry(id) {
+    if (!id) throw new Error('ID catatan tidak ditemukan.');
+    var { error } = await _sb.from('trading_pnl').update({ status: 'Deleted' }).eq('id', id);
+    if (error) throw error;
+    return { success: true, message: 'Catatan PnL dihapus.' };
   },
 
   async testConnection() {

@@ -1,0 +1,387 @@
+<style>
+/* ============================================================
+   TRADING PnL CALENDAR (inside Investment Tracker)
+   Matches MoneyMate Fresh design system:
+   - #0A0A0A ground, #151515 surface, hairline separators
+   - lime (#C6F24E) for profit/win, coral (#FF6B6B) for loss
+   - Bricolage Grotesque display numerals, tabular-nums
+   ============================================================ */
+
+.pnl-page { gap: 16px; }
+.pnl-page .is-win { color: var(--income); }
+.pnl-page .is-loss { color: var(--expense); }
+.pnl-page .is-be { color: var(--text-muted); }
+
+/* --- Top header --- */
+.pnl-top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.pnl-add-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 14px; border-radius: 999px;
+  background: var(--accent); color: var(--on-accent);
+  font-size: 13px; font-weight: 800; letter-spacing: -0.01em;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 3px 0 #000;
+  transition: transform 0.18s var(--ease-pop);
+  cursor: pointer;
+}
+.pnl-add-btn svg { width: 16px; height: 16px; stroke-width: 2.6; }
+.pnl-add-btn:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 #000; }
+.pnl-add-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- Setup banner (when migration 006 hasn't run yet) --- */
+.pnl-setup {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 20px; border-radius: 20px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.pnl-setup-ic {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+  background: rgba(var(--accent-rgb, 198, 242, 78), 0.14); color: var(--accent);
+}
+.pnl-setup-ic svg { width: 22px; height: 22px; }
+.pnl-setup h3 { margin: 0; font-size: 18px; font-weight: 800; }
+.pnl-setup p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.pnl-setup code {
+  padding: 2px 6px; border-radius: 6px;
+  background: var(--surface-2); color: var(--accent);
+  font-size: 12px;
+}
+
+/* --- Hero: Monthly Net PnL --- */
+.pnl-hero { display: flex; flex-direction: column; }
+.pnl-monthbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 12px;
+}
+.pnl-month-btn {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--hairline);
+  transition: transform 0.18s var(--ease-pop), background 0.15s;
+  cursor: pointer;
+}
+.pnl-month-btn svg { width: 18px; height: 18px; }
+.pnl-month-btn:active { transform: scale(0.92); background: var(--surface-2); }
+.pnl-month-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pnl-month-label {
+  font-family: var(--font-display); font-size: 16px; font-weight: 800;
+  letter-spacing: -0.015em; text-transform: capitalize;
+  cursor: pointer; background: none; border: 0; color: var(--text); padding: 6px 10px;
+  border-radius: 10px;
+}
+.pnl-month-label:hover { background: var(--surface); }
+
+.pnl-hero-amt { font-variant-numeric: tabular-nums; margin-top: 2px; }
+.pnl-hero-amt.is-win { color: var(--income); }
+.pnl-hero-amt.is-loss { color: var(--expense); }
+
+.pnl-cum-pill {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 8px; padding: 6px 11px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--hairline);
+  font-size: 12px; color: var(--text-secondary); width: fit-content; max-width: 100%;
+}
+.pnl-cum-pill strong { font-variant-numeric: tabular-nums; font-weight: 750; }
+.pnl-cum-pill .dot { opacity: 0.4; }
+
+.pnl-hero-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--hairline);
+}
+.pnl-hero-stats > div { min-width: 0; padding-right: 8px; }
+.pnl-hero-stats > div + div { padding-left: 12px; border-left: 1px solid var(--hairline); }
+.pnl-hero-stats dt { font-size: 12px; color: var(--text-secondary); }
+.pnl-hero-stats dd {
+  margin: 3px 0 0; font-size: 15px; font-weight: 800;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pnl-hero-stats small {
+  display: block; margin-top: 2px; font-size: 11px; color: var(--text-muted); font-weight: 600;
+}
+
+/* --- Calendar card --- */
+.pnl-cal-card { padding: 14px 10px 12px; }
+.pnl-cal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 0 4px 10px;
+}
+.pnl-cal-title { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+.pnl-cal-legend { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 650; }
+.pnl-cal-legend span { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); }
+.pnl-cal-legend i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+.pnl-cal-legend .lg-win { background: var(--income); }
+.pnl-cal-legend .lg-loss { background: var(--expense); }
+
+.pnl-cal-grid {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.pnl-cal-dow {
+  text-align: center; font-size: 11px; font-weight: 700;
+  color: var(--text-muted); padding: 4px 0 6px;
+}
+.pnl-cal-dow.is-wknd { color: var(--text-secondary); opacity: 0.7; }
+
+.pnl-cell {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 54px; padding: 4px 2px;
+  border-radius: 12px; border: 1px solid transparent;
+  background: transparent; color: var(--text);
+  transition: transform 0.14s var(--ease-pop), border-color 0.15s, background 0.15s;
+  cursor: pointer; min-width: 0;
+}
+.pnl-cell.is-empty { pointer-events: none; visibility: hidden; }
+.pnl-cell:not(.is-empty):active { transform: scale(0.93); }
+.pnl-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 2; }
+
+.pnl-cell.is-future { color: var(--text-muted); opacity: 0.6; }
+.pnl-cell.is-win { background: rgba(198, 242, 78, 0.10); border-color: rgba(198, 242, 78, 0.18); }
+.pnl-cell.is-win.lvl-2 { background: rgba(198, 242, 78, 0.18); border-color: rgba(198, 242, 78, 0.30); }
+.pnl-cell.is-win.lvl-3 { background: rgba(198, 242, 78, 0.28); border-color: rgba(198, 242, 78, 0.45); }
+.pnl-cell.is-loss { background: rgba(255, 107, 107, 0.10); border-color: rgba(255, 107, 107, 0.18); }
+.pnl-cell.is-loss.lvl-2 { background: rgba(255, 107, 107, 0.18); border-color: rgba(255, 107, 107, 0.30); }
+.pnl-cell.is-loss.lvl-3 { background: rgba(255, 107, 107, 0.28); border-color: rgba(255, 107, 107, 0.45); }
+.pnl-cell.is-be { background: var(--surface-2); border-color: var(--border); }
+
+.pnl-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pnl-cell.is-today .pnl-cell-num { color: var(--accent); font-weight: 800; }
+
+.pnl-cell.is-selected {
+  background: var(--text) !important;
+  border-color: var(--text) !important;
+  box-shadow: none !important;
+}
+.pnl-cell.is-selected .pnl-cell-num,
+.pnl-cell.is-selected .pnl-cell-net,
+.pnl-cell.is-selected .pnl-cell-cnt { color: var(--bg) !important; opacity: 1 !important; }
+
+.pnl-cell-num { font-size: 12px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pnl-cell-net {
+  font-size: 10px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; overflow: hidden;
+}
+.pnl-cell-net.is-win { color: var(--income); }
+.pnl-cell-net.is-loss { color: var(--expense); }
+.pnl-cell-net.is-zero { color: var(--text-muted); font-weight: 600; }
+.pnl-cell-cnt {
+  position: absolute; top: 3px; right: 4px;
+  font-size: 9px; font-weight: 700; color: var(--text-secondary); opacity: 0.85;
+  line-height: 1;
+}
+
+/* Weekly subtotal strip */
+.pnl-weeks {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline);
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.pnl-weeks::-webkit-scrollbar { display: none; }
+.pnl-week-pill {
+  flex: 1 0 auto; min-width: 72px;
+  padding: 7px 10px; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--hairline);
+  display: flex; flex-direction: column; gap: 1px;
+}
+.pnl-week-pill span { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+.pnl-week-pill strong { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pnl-week-pill small { font-size: 10px; color: var(--text-muted); }
+.pnl-week-pill.is-win { border-color: rgba(198, 242, 78, 0.25); }
+.pnl-week-pill.is-loss { border-color: rgba(255, 107, 107, 0.25); }
+
+/* --- Recap card --- */
+.pnl-recap-card { padding: 16px; }
+.pnl-recap-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 14px;
+}
+.pnl-winbar {
+  height: 8px; border-radius: 999px; background: var(--surface-2);
+  overflow: hidden; display: flex; gap: 2px; margin-bottom: 14px;
+}
+.pnl-winbar-w { height: 100%; background: var(--income); border-radius: 999px; transition: width 0.35s ease; }
+.pnl-winbar-l { height: 100%; background: var(--expense); border-radius: 999px; transition: width 0.35s ease; }
+
+.pnl-stat-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.pnl-stat {
+  padding: 11px 12px; border-radius: 14px;
+  background: var(--bg); border: 1px solid var(--hairline);
+  min-width: 0;
+}
+.pnl-stat-lbl { font-size: 11px; font-weight: 650; color: var(--text-muted); }
+.pnl-stat-val {
+  margin-top: 3px; font-family: var(--font-display); font-size: 16px; font-weight: 800;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pnl-stat-sub { margin-top: 2px; font-size: 11px; color: var(--text-secondary); }
+
+/* --- Selected day / entries card --- */
+.pnl-list-card { padding: 16px; }
+.pnl-list-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 12px;
+}
+.pnl-list-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.pnl-list-head p { margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
+.pnl-list-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  background: rgba(198, 242, 78, 0.14); color: var(--accent);
+  font-size: 12px; font-weight: 750; border: 0; cursor: pointer; flex: none;
+}
+.pnl-list-btn svg { width: 14px; height: 14px; }
+.pnl-list-btn:active { transform: scale(0.95); }
+
+.pnl-entries { display: flex; flex-direction: column; }
+.pnl-row {
+  display: grid; grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center; gap: 11px; width: 100%;
+  min-height: 58px; padding: 10px 4px;
+  background: none; border: 0; border-top: 1px solid var(--hairline);
+  text-align: left; color: var(--text); cursor: pointer;
+  transition: background 0.15s;
+}
+.pnl-row:first-child { border-top: 0; padding-top: 4px; }
+.pnl-row:active { background: var(--surface-2); border-radius: 12px; }
+.pnl-row-ic {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  font-size: 14px; font-weight: 800;
+}
+.pnl-row-ic.is-win { background: rgba(198, 242, 78, 0.14); color: var(--income); }
+.pnl-row-ic.is-loss { background: rgba(255, 107, 107, 0.14); color: var(--expense); }
+.pnl-row-ic svg { width: 18px; height: 18px; }
+.pnl-row-info { min-width: 0; }
+.pnl-row-title {
+  display: block; font-size: 14px; font-weight: 750;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pnl-row-meta {
+  display: block; margin-top: 2px; font-size: 12px; color: var(--text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pnl-row-amt {
+  font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pnl-empty {
+  padding: 20px 10px; text-align: center;
+  font-size: 13px; color: var(--text-muted); line-height: 1.5;
+}
+
+/* --- Monthly trend bar chart --- */
+.pnl-months-card { padding: 16px; }
+.pnl-months-plot {
+  position: relative; display: grid; gap: 6px;
+  height: 132px; margin-top: 10px; align-items: end;
+}
+.pnl-months-zero {
+  position: absolute; left: 0; right: 0; bottom: var(--zero, 50%);
+  height: 1px; background: var(--border); pointer-events: none;
+}
+.pnl-mcol {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  height: 100%; background: none; border: 0; padding: 0 2px; border-radius: 10px;
+  cursor: pointer; color: var(--text-secondary); min-width: 0;
+}
+.pnl-mcol:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pnl-mcol-track { position: relative; flex: 1; width: 100%; }
+.pnl-mcol-bar {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  width: min(24px, 68%); border-radius: 5px;
+  background: var(--income);
+  transition: height 0.3s ease, background 0.2s;
+}
+.pnl-mcol.is-loss .pnl-mcol-bar { background: var(--expense); }
+.pnl-mcol.is-zero .pnl-mcol-bar { background: var(--border); }
+.pnl-mcol.is-selected { background: var(--surface-2); }
+.pnl-mcol-tick {
+  margin-top: 6px; font-size: 11px; font-weight: 650;
+  color: var(--text-muted); text-transform: capitalize;
+}
+.pnl-mcol.is-selected .pnl-mcol-tick { color: var(--accent); font-weight: 800; }
+.pnl-months-read {
+  margin: 10px 0 0; font-size: 12px; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.pnl-months-read strong { color: var(--text); }
+
+/* --- Sheet tone overrides --- */
+#pnlSheet[data-type="profit"] .tx-amount-hero,
+#pnlSheet[data-type="profit"] .tx-amount-prefix,
+#pnlSheet[data-type="profit"] .tx-amount-field { color: var(--income); }
+#pnlSheet[data-type="loss"] .tx-amount-hero,
+#pnlSheet[data-type="loss"] .tx-amount-prefix,
+#pnlSheet[data-type="loss"] .tx-amount-field { color: var(--expense); }
+#pnlSheet[data-type="profit"] .tx-type-tab.active {
+  background: rgba(198, 242, 78, 0.16); color: var(--income);
+}
+#pnlSheet[data-type="loss"] .tx-type-tab.active {
+  background: rgba(255, 107, 107, 0.16); color: var(--expense);
+}
+#pnlSheet[data-type="loss"] .tx-save-btn {
+  background: var(--expense); color: #0A0A0A;
+}
+.pnl-sheet-actions { display: flex; gap: 8px; }
+.pnl-sheet-del {
+  display: grid; place-items: center; width: 52px; flex: none;
+  border-radius: var(--radius-btn, 999px);
+  background: rgba(255, 107, 107, 0.14); color: var(--expense);
+  border: 1px solid rgba(255, 107, 107, 0.28); cursor: pointer;
+}
+.pnl-sheet-del svg { width: 18px; height: 18px; }
+.pnl-sheet-del:active { transform: scale(0.95); }
+
+/* --- Dashboard summary strip (inside #dashboardPage) --- */
+.iv-pnl-strip {
+  width: 100%; display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 18px; border-radius: 22px;
+  background: var(--surface); border: 1px solid var(--border);
+  text-align: left; color: var(--text); cursor: pointer;
+  transition: transform 0.18s var(--ease-pop), border-color 0.15s;
+}
+.iv-pnl-strip:hover { border-color: rgba(198, 242, 78, 0.35); }
+.iv-pnl-strip:active { transform: scale(0.985); }
+.iv-pnl-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.iv-pnl-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.iv-pnl-titlewrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.iv-pnl-ic {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+  background: rgba(198, 242, 78, 0.14); color: var(--accent); flex: none;
+}
+.iv-pnl-ic svg { width: 19px; height: 19px; }
+.iv-pnl-title { font-family: var(--font-display); font-size: 16px; font-weight: 800; line-height: 1.15; }
+.iv-pnl-sub { margin-top: 2px; font-size: 12px; color: var(--text-secondary); }
+.iv-pnl-cta {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 12px; font-weight: 750; color: var(--accent); flex: none;
+}
+.iv-pnl-cta svg { width: 15px; height: 15px; }
+.iv-pnl-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 12px; border-top: 1px solid var(--hairline);
+}
+.iv-pnl-grid > div { min-width: 0; padding-right: 6px; }
+.iv-pnl-grid > div + div { padding-left: 10px; border-left: 1px solid var(--hairline); }
+.iv-pnl-grid span { display: block; font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.iv-pnl-grid strong {
+  display: block; margin-top: 2px; font-size: 14px; font-weight: 800;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.iv-pnl-grid .is-win { color: var(--income); }
+.iv-pnl-grid .is-loss { color: var(--expense); }
+
+/* --- Responsive tweaks --- */
+@media (min-width: 520px) {
+  .pnl-cell { min-height: 62px; }
+  .pnl-cell-num { font-size: 13px; }
+  .pnl-cell-net { font-size: 11px; }
+}
+@media (min-width: 1024px) {
+  .pnl-cal-card { padding: 18px 16px 16px; }
+  .pnl-cell { min-height: 68px; border-radius: 14px; }
+}
+</style>

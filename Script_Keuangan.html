@@ -19,7 +19,8 @@ function mmShowPage(pageId) {
   const page = document.getElementById(pageId);
   if (page) page.classList.add('active-page');
   document.querySelectorAll('#mmBottomTabs .tab-item').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
-  const active = document.querySelector(`#mmBottomTabs .tab-item[data-page="${pageId}"]`);
+  const active = document.querySelector(`#mmBottomTabs .tab-item[data-page="${pageId}"]`)
+    || [...document.querySelectorAll('#mmBottomTabs .tab-item[data-also]')].find(b => b.dataset.also.split(' ').includes(pageId));
   if (active) { active.classList.add('active'); active.setAttribute('aria-current', 'page'); }
   if (typeof updateNavActive === 'function') updateNavActive(pageId);
   // A new tab starts at its top, not wherever the previous one was scrolled.
@@ -28,6 +29,7 @@ function mmShowPage(pageId) {
   // Only load data if not cached
   if (pageId === 'mmDashboardPage') mmLoadDashboard(true);
   if (pageId === 'mmAccountsPage') {
+    if (typeof wlOnPage === 'function') wlOnPage(pageId);
     if (MM_DASHBOARD) mmRenderAccountsPage();
     else mmLoadDashboard(true);
   }
@@ -193,7 +195,7 @@ function mmRenderSearchRows(rows, terms) {
     }
     return `
       <div class="mm-tx-item" onclick="mmCloseSearch();mmShowTxDetail(${tx.rowNumber}, '${jsStr(tx.type)}', '${jsStr(tx.account)}', '${jsStr(tx.accountTo || '')}', '${jsStr(tx.category || '')}', '${jsStr(tx.subcategory || '')}', ${tx.amount}, '${jsStr(tx.notes || '')}', '${jsStr(tx.date || '')}')">
-        <div class="mm-tx-icon" style="color:${mmCategoryColor(tx.category, tx.type)}">${mmCategoryEmoji(tx.category, tx.type)}</div>
+        <div class="mm-tx-icon" style="--c:${mmCategoryColor(tx.category, tx.type)}">${mmCategoryEmoji(tx.category, tx.type)}</div>
         <div class="mm-tx-info">
           <div class="tx-title">${mmHighlight(tx.notes || tx.type, terms)}</div>
           <div class="tx-sub">${mmFormatDate(tx.date)} · ${mmHighlight(subtitle, terms)}</div>
@@ -457,7 +459,13 @@ function mmRenderAccountsPage() {
   const total = accounts.reduce((sum, a) => sum + balOf(a), 0);
   const positive = accounts.reduce((sum, a) => sum + Math.max(balOf(a), 0), 0);
   if (totalEl) totalEl.textContent = mmFormatIDR(total);
-  if (metaEl) metaEl.textContent = `${accounts.length} rekening`;
+  if (metaEl) metaEl.textContent = `${accounts.length} rekening · ketuk kartu untuk lihat mutasi`;
+
+  // Every account as its card, in one wallet stack (Script_Wallet).
+  if (typeof wlRenderMoney === 'function') {
+    wlRenderMoney(container, accounts);
+    return;
+  }
 
   const groups = [
     { title: 'Rekening bank', test: (t, n) => t.includes('bank') || /bca|mandiri|bri|bni|jago|seabank|btn|cimb|permata/.test(n), accounts: [] },
@@ -966,8 +974,8 @@ function mmRenderSparkline(data) {
    Chips under the balance: what the total is made of, largest first. Tap
    one for its transactions; the last chip goes to account settings. */
 const MM_ACC_TYPE_COLORS = {
-  'Bank': '#60A5FA', 'E-Wallet': '#22D3EE', 'Cash': '#F5B942',
-  'Credit Card': '#F06478', 'Investment': '#20C997', 'Other': '#8997AA'
+  'Bank': '#7CC8FF', 'E-Wallet': '#C3A6FF', 'Cash': '#FFB547',
+  'Credit Card': '#FF8FB1', 'Investment': '#C6F24E', 'Other': '#A3A3A3'
 };
 
 function mmRenderAccountCards(accounts) {
@@ -992,7 +1000,7 @@ function mmRenderAccountCards(accounts) {
     const share = total > 0 ? Math.round(Math.max(bal, 0) / total * 100) : 0;
     return `
       <button type="button" class="hq-row" style="--c:${color}" aria-label="${escapeHtml(a.name)}, saldo ${escapeHtml(mmFormatIDR(bal))}, ${share}% dari total" onclick="mmShowAccountTransactions('${jsStr(a.name)}')">
-        <span class="hq-row-ic">${a.icon ? mmAccountIconSvg(a.icon, 16) : lucideIconSvg('wallet', 16)}</span>
+        <span class="hq-row-ic is-logo">${typeof wlLogoHtml === 'function' ? wlLogoHtml(a.name, 40) : mmAccountIconSvg(a.icon, 16)}</span>
         <span class="hq-row-main">
           <span class="hq-row-name">${escapeHtml(a.name)}</span>
           <span class="hq-row-meta">${a.type ? escapeHtml(a.type) + ' · ' : ''}${share}% dari total</span>
@@ -1072,7 +1080,7 @@ function mmBudgetRowHtml(c, detailed) {
   const color = mmCategoryColor(c.category);
   return `
     <button type="button" class="mm-budget-row is-${b.state}" onclick="mmShowCategoryDetail('${jsStr(c.category)}')">
-      <span class="mm-budget-row-icon" style="color:${color}">${mmCategoryEmoji(c.category)}</span>
+      <span class="mm-budget-row-icon" style="--c:${color}">${mmCategoryEmoji(c.category)}</span>
       <span class="mm-budget-row-body">
         <span class="mm-budget-row-top">
           <span class="mm-budget-row-name">${escapeHtml(c.category)}${detailed && c.percent ? ` <small>${c.percent}% dana</small>` : ''}</span>
@@ -1240,7 +1248,7 @@ function mmBreakdownEntries(type, txs) {
    This month's spending by category: one proportional bar, then the top
    four with the rest folded into "Lainnya". Tap a category for its
    transactions; the full breakdown lives in Analytics. */
-const MM_BD_COLORS = ['#20C997', '#60A5FA', '#F5B942', '#F06478', '#A78BFA', '#22D3EE', '#FB923C', '#8997AA'];
+const MM_BD_COLORS = ['#7CC8FF', '#FFB547', '#FF8FB1', '#C6F24E', '#FF9F5A', '#5EE6B5', '#C3A6FF', '#A3A3A3'];
 
 function mmRenderChart() {
   const box = document.getElementById('mmBreakdown');
@@ -1738,7 +1746,7 @@ function mmRenderHistCategoryBreakdown(data) {
     return;
   }
 
-  const palette = ['#22d3ee', '#fbbf24', '#f472b6', '#818cf8', '#fb923c', '#a78bfa', '#2dd4bf', '#60a5fa', '#e879f9', '#94a3b8'];
+  const palette = MM_FRESH_PALETTE;
   const rows = categories.map((cat, idx) => {
     const color = (typeof mmCategoryColor === 'function' ? mmCategoryColor(cat.category) : null) || palette[idx % palette.length];
     const pct = cat.percent ? Number(cat.percent) : (totalExpense > 0 ? (cat.amount / totalExpense) * 100 : 0);
@@ -2176,7 +2184,7 @@ function mmRenderSettingsAccounts() {
     <div class="mm-settings-acc-row" role="button" tabindex="0"
          onclick="mmShowEditAccount('${jsStr(a.id)}', '${jsStr(a.name)}', '${jsStr(a.icon)}', ${a.initialBalance}, ${a.showOnDashboard})"
          onkeydown="if(event.key==='Enter'){this.click();}">
-      <span class="icon">${mmAccountIconSvg(a.icon, 18)}</span>
+      <span class="icon">${typeof wlLogoHtml === 'function' ? wlLogoHtml(a.name, 36) : mmAccountIconSvg(a.icon, 18)}</span>
       <div class="info">
         <div class="name">${escapeHtml(a.name)}${a.showOnDashboard ? '' : ' <span class="set-badge">Hidden</span>'}</div>
         <div class="meta">${mmFormatIDR(a.balance ?? a.initialBalance)}</div>
@@ -2197,7 +2205,7 @@ function mmShowAddAccount() {
     <div class="form-stack">
       <input type="hidden" name="mmModalType" value="account">
       <label class="form-label">Nama <input type="text" name="name" class="form-input" placeholder="BCA, Cash, e-wallet" required></label>
-      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" placeholder="💳" value="💳"></label>
+      <input type="hidden" name="icon" value="💳"><!-- the card and logo come from the bank name -->
       <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" inputmode="decimal" placeholder="0"></label>
       <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
@@ -2233,7 +2241,7 @@ function mmShowEditAccount(id, name, icon, initialBalance, showOnDashboard) {
       <input type="hidden" name="mmModalType" value="editAccount">
       <input type="hidden" name="accountId" value="${id}">
       <label class="form-label">Nama <input type="text" name="name" class="form-input" value="${escapeHtml(name)}" required></label>
-      <label class="form-label">Ikon (emoji) <input type="text" name="icon" class="form-input" value="${escapeHtml(icon)}"></label>
+      <input type="hidden" name="icon" value="${escapeHtml(icon)}">
       <label class="form-label">Saldo awal <input type="text" name="initialBalance" class="form-input money-input" value="${new Intl.NumberFormat('en').format(initialBalance)}" inputmode="decimal"></label>
       <label class="form-label">Tampilkan di Home
         <select name="showOnDashboard" class="form-input">
@@ -2256,10 +2264,10 @@ function mmRenderAllocReadOnly() {
   // One stacked bar shows the whole split at a glance; the legend below
   // carries the exact numbers so colour is never the only cue.
   const total = MM_ALLOCATION.reduce((s, a) => s + (Number(a.percent) || 0), 0);
-  const bar = MM_ALLOCATION.map(a => `<span style="width:${Math.max(0, Number(a.percent) || 0)}%;background:${a.color || '#3b82f6'}"></span>`).join('');
+  const bar = MM_ALLOCATION.map(a => `<span style="width:${Math.max(0, Number(a.percent) || 0)}%;background:${mmAllocColor(a)}"></span>`).join('');
   const legend = MM_ALLOCATION.map(a => `
     <div class="set-alloc-item">
-      <span class="set-alloc-dot" style="background:${a.color || '#3b82f6'}"></span>
+      <span class="set-alloc-dot" style="background:${mmAllocColor(a)}"></span>
       <span class="set-alloc-name">${escapeHtml(a.category)}</span>
       <strong>${a.percent}%</strong>
     </div>`).join('');
@@ -2328,7 +2336,7 @@ function mmSubmitModal(event) {
   if (type === 'account') {
     const payload = {
       name: form.querySelector('[name="name"]').value,
-      icon: form.querySelector('[name="icon"]').value || 'ðŸ’³',
+      icon: form.querySelector('[name="icon"]').value || '💳',
       initialBalance: parseMoneyInput(form.querySelector('[name="initialBalance"]').value),
       showOnDashboard: form.querySelector('[name="showOnDashboard"]').value === 'true'
     };
@@ -2375,10 +2383,17 @@ function mmSubmitModal(event) {
       initialBalance: parseMoneyInput(form.querySelector('[name="initialBalance"]').value),
       showOnDashboard: form.querySelector('[name="showOnDashboard"]').value === 'true'
     };
+    const before = ([...(MM_ACCOUNTS || []), ...((MM_DASHBOARD && MM_DASHBOARD.accounts) || [])].find(a => a.id === payload.id) || {}).name;
     google.script.run
       .withSuccessHandler(result => {
         if (result.success) {
-          showToast('Account updated.', 'success');
+          // The Catat sheet remembers recent picks by account name.
+          if (before && before !== payload.name && typeof TX_RECENT !== 'undefined') {
+            TX_RECENT.forEach(r => { if ((r.account || '').toLowerCase() === before.toLowerCase()) r.account = payload.name; });
+            safeStorage.setItem('txRecent', JSON.stringify(TX_RECENT));
+          }
+          if (typeof wlRenamed === 'function') wlRenamed(before, payload.name);
+          showToast(before && before !== payload.name ? `Rekening diganti jadi ${payload.name}. Transaksi ikut pindah.` : 'Rekening diperbarui.', 'success');
           closeModal('mmModal');
           mmLoadSettings();
           MM_DASHBOARD = null;
@@ -2405,10 +2420,11 @@ function mmRenderAllocEditor() {
   }
   container.innerHTML = MM_ALLOCATION.map((item, i) => `
     <div class="allocation-target-row" data-index="${i}">
-      <input class="mm-alloc-icon-input form-input" type="text" value="${escapeHtml(item.icon || '')}" placeholder="🏠" style="width:50px;text-align:center;">
+      <input class="mm-alloc-icon-input" type="hidden" value="${escapeHtml(item.icon || '')}">
+      <span class="fx-tile" style="--c:${mmAllocColor(item)}" aria-hidden="true">${mmCategoryEmoji(item.category)}</span>
       <input class="mm-alloc-cat-input form-input" type="text" value="${escapeHtml(item.category)}" placeholder="Category">
       <input class="mm-alloc-pct-input form-input" type="number" step="0.01" min="0" max="100" value="${item.percent}" oninput="mmUpdateAllocTotal()">
-      <input class="mm-alloc-color-input form-input" type="color" value="${item.color || '#22d3ee'}" style="width:40px;padding:4px;height:40px;">
+      <input class="mm-alloc-color-input form-input" type="color" value="${mmAllocColor(item)}" style="width:40px;padding:4px;height:40px;">
       <button type="button" class="remove-row-btn" onclick="mmRemoveAllocRow(${i})">×</button>
     </div>`).join('');
   mmUpdateAllocTotal();
@@ -2537,7 +2553,7 @@ function mmShowCategoryDetail(category, type) {
       const filtered = txs.filter(tx => (type ? tx.type === (type === 'income' ? 'Income' : 'Expense')
         : (tx.type === 'Expense' || tx.type === 'Income' || (tx.type === 'Transfer' && tx.category))) && (tx.category || 'Tanpa kategori') === category);
       if (!filtered.length) {
-        content.innerHTML = `<h3 class="sheet-title">${mmCategoryEmoji(category)} ${escapeHtml(category)}</h3><p class="sheet-desc">Belum ada transaksi bulan ini.</p>`;
+        content.innerHTML = `<h3 class="sheet-title fx-title-ic"><span class="fx-tile" style="--c:${mmCategoryColor(category)}">${mmCategoryEmoji(category)}</span>${escapeHtml(category)}</h3><p class="sheet-desc">Belum ada transaksi bulan ini.</p>`;
         return;
       }
 
@@ -2554,7 +2570,7 @@ function mmShowCategoryDetail(category, type) {
 
       const subs = Object.entries(subMap).sort((a, b) => b[1].amount - a[1].amount);
 
-      let html = `<h3 class="sheet-title">${mmCategoryEmoji(category)} ${escapeHtml(category)}</h3>`;
+      let html = `<h3 class="sheet-title fx-title-ic"><span class="fx-tile" style="--c:${mmCategoryColor(category)}">${mmCategoryEmoji(category)}</span>${escapeHtml(category)}</h3>`;
       html += `<p class="sheet-desc">Total bulan ini: ${mmFormatIDR(total)} · ${filtered.length} transaksi</p>`;
 
       html += subs.map(([subName, data]) => {
@@ -2587,6 +2603,9 @@ function mmCloseCategoryDetail(event) {
 
 /* === ACCOUNT TRANSACTIONS DETAIL === */
 function mmShowAccountTransactions(accountName) {
+  // Opens the account's card on the Rekening page: balance and every
+  // transaction on it, not just this month's.
+  if (typeof wlOpenAccount === 'function') { wlOpenAccount(accountName); return; }
   const sheet = document.getElementById('mmCategoryDetailSheet');
   const content = document.getElementById('mmCategoryDetailContent');
   content.innerHTML = skRows(5);
@@ -2663,14 +2682,18 @@ function mmShowAccountTransactions(accountName) {
 
 /* === CATEGORY ICON HELPER (Lucide SVG) === */
 
-// Fixed category definitions with colors
+// Fixed category definitions. Colours come from the Fresh palette (the
+// same set the Investment sectors use); icon tiles are filled with the
+// colour and carry an ink-black glyph, like the Keluar/Masuk/Transfer tiles.
+const MM_FRESH_PALETTE = ['#7CC8FF', '#FFB547', '#FF8FB1', '#C6F24E', '#FF9F5A', '#5EE6B5', '#C3A6FF', '#A3A3A3'];
 const MM_CATEGORY_CONFIG = {
-  'Living':   { color: '#22d3ee', icon: 'home' },
-  'Playing':  { color: '#fbbf24', icon: 'gamepad-2' },
-  'Alms':     { color: '#f472b6', icon: 'heart-handshake' },
-  'Invest':   { color: '#818cf8', icon: 'trending-up' },
-  'Bisyaroh': { color: '#fb923c', icon: 'briefcase' },
-  'Other':    { color: '#64748b', icon: 'package' }
+  'Living':   { color: '#7CC8FF', icon: 'home' },
+  'Playing':  { color: '#FFB547', icon: 'gamepad-2' },
+  'Alms':     { color: '#FF8FB1', icon: 'heart-handshake' },
+  'Invest':   { color: '#C6F24E', icon: 'trending-up' },
+  'Bisyaroh': { color: '#FF9F5A', icon: 'briefcase' },
+  'Bisnis':   { color: '#C6F24E', icon: 'store' },     // uang yang diambil dari kas bisnis
+  'Other':    { color: '#A3A3A3', icon: 'package' }
 };
 
 function mmCategoryEmoji(category, txType) {
@@ -2687,16 +2710,23 @@ function mmCategoryEmoji(category, txType) {
   return lucideIconSvg('tag', 16);
 }
 
+// Saved allocations carry the colour picked years ago; known categories
+// follow the palette instead so every screen agrees.
+function mmAllocColor(a) {
+  const cfg = MM_CATEGORY_CONFIG[a.category];
+  return (cfg && cfg.color) || a.color || '#A3A3A3';
+}
+
 function mmCategoryColor(category, txType) {
   // Transfer
-  if (txType === 'Transfer' || (!category && txType !== 'Income')) return '#a78bfa';
+  if (txType === 'Transfer' || (!category && txType !== 'Income')) return '#C3A6FF';
   // Lookup from config
   const cfg = MM_CATEGORY_CONFIG[category];
   if (cfg) return cfg.color;
   // Income generic
-  if (txType === 'Income') return '#34d399';
+  if (txType === 'Income') return '#5EE6B5';
   // Fallback
-  return '#64748b';
+  return '#A3A3A3';
 }
 
 /* Account icons are stored in the database as emoji, which render in full
@@ -2745,6 +2775,7 @@ function lucideIconSvg(name, size) {
     'flame': '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
     'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
     'arrow-down-to-line': '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
+    'store': '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
     'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
     'banknote': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01"/><path d="M18 12h.01"/>',
     'coins': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',

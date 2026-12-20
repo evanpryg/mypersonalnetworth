@@ -176,10 +176,16 @@
       var el = document.querySelector(OVERLAYS[i][0]);
       if (el) { try { OVERLAYS[i][1](el); } catch (e) { el.classList.add('hidden'); } return; }
     }
+    if (typeof wlBack === 'function' && wlBack()) return;
     var home = document.getElementById('mmDashboardPage');
-    var inMoney = !document.body.classList.contains('ws-invest');
+    var inBiz = document.body.classList.contains('ws-biz');
+    var inMoney = !inBiz && !document.body.classList.contains('ws-invest');
+    // Business: a sub-page goes back to Ringkasan first.
+    var bizHome = document.getElementById('bizHomePage');
+    if (inBiz && bizHome && !bizHome.classList.contains('active-page') && typeof bzShowPage === 'function') { bzShowPage('bizHomePage'); return; }
     if (inMoney && home && !home.classList.contains('active-page') && typeof mmShowPage === 'function') { mmShowPage('mmDashboardPage'); return; }
-    if (!inMoney && typeof switchWorkspace === 'function') { switchWorkspace(); return; }
+    // Investasi / Bisnis home: back returns to the personal ledger.
+    if (!inMoney && typeof setWorkspace === 'function') { setWorkspace('money'); return; }
     if (P.App) P.App.minimizeApp();
   }
 

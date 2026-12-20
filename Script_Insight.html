@@ -518,7 +518,7 @@ function renderSpendingAnalysis(data) {
     return insightSection('Pengeluaran terbesar', `${monthLabel} ${data.currentYear}`, '<p class="ig-empty">Tidak ada pengeluaran tercatat di bulan ini.</p>');
   }
   const top = data.spendingByCategory.slice(0, 5);
-  const colors = ['#22d3ee', '#fbbf24', '#f472b6', '#818cf8', '#fb923c'];
+  const colors = top.map((c, i) => (typeof mmCategoryColor === 'function' && MM_CATEGORY_CONFIG[c.category]) ? mmCategoryColor(c.category) : MM_FRESH_PALETTE[i % MM_FRESH_PALETTE.length]);
   const stack = top.map((c, i) => `<span style="width:${Math.max(c.percent, 0).toFixed(1)}%;background:${colors[i]}" title="${insEsc(c.category)} ${c.percent.toFixed(0)}%"></span>`).join('');
   const rows = top.map((c, i) => `
     <div class="ig-leg">
